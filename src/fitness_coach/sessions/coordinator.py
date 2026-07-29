@@ -78,7 +78,7 @@ class SessionCoordinator:
             exercise_id=self._analyzer.definition.exercise_id,
             started_at_ms=self._require_started_at(),
             repetitions=len(self._reps),
-            sets=len(self._completed_sets) + bool(self._current_set),
+            sets=len(self._completed_sets) + int(bool(self._current_set)),
             values=self._aggregate_values(self._last_frame_at_ms),
         )
 

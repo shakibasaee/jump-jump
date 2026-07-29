@@ -30,6 +30,7 @@ def complete_squat(
     coordinator.process(squat_pose(start_ms, knee_angle=150, torso_lean=lean))
     coordinator.process(squat_pose(start_ms + 100, knee_angle=95, torso_lean=lean))
     coordinator.process(squat_pose(start_ms + 200, knee_angle=110, torso_lean=lean))
+    coordinator.process(squat_pose(start_ms + 300, knee_angle=120, torso_lean=lean))
     coordinator.process(squat_pose(start_ms + 600, knee_angle=165, torso_lean=lean))
 
 
