@@ -10,6 +10,7 @@ htmlcov/
 
 # Environments and local configuration
 .venv/
+.uv-cache/
 .env
 
 # IDE and operating-system files
@@ -22,4 +23,3 @@ Thumbs.db
 logs/
 artifacts/
 models/
-

@@ -20,7 +20,9 @@ def test_application_info_contains_public_runtime_metadata() -> None:
     }
 
 
-def test_json_cli_output_is_machine_readable(capsys: pytest.CaptureFixture[str]) -> None:
+def test_json_cli_output_is_machine_readable(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     assert main(["--json"]) == 0
 
     output = json.loads(capsys.readouterr().out)
@@ -43,4 +45,3 @@ def test_human_cli_logs_application_readiness(
     assert main([]) == 0
 
     assert "application_ready" in capsys.readouterr().out
-

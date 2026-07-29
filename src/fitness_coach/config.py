@@ -42,4 +42,3 @@ class Settings(BaseSettings):
     log_level: LogLevel = LogLevel.INFO
     log_json: bool = False
     service_name: str = Field(default="fitness-coach", min_length=1)
-

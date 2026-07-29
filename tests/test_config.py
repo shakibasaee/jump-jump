@@ -32,4 +32,3 @@ def test_settings_read_prefixed_environment_variables(
 def test_settings_reject_empty_service_name() -> None:
     with pytest.raises(ValidationError):
         Settings(service_name="", _env_file=None)
-
