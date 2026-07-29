@@ -10,9 +10,14 @@ from fitness_coach.domain import BodySide, JointAngle
 class Point3D(Protocol):
     """Structural coordinate contract accepted by biomechanics functions."""
 
-    x: float
-    y: float
-    z: float
+    @property
+    def x(self) -> float: ...
+
+    @property
+    def y(self) -> float: ...
+
+    @property
+    def z(self) -> float: ...
 
 
 class AxisPlane(StrEnum):

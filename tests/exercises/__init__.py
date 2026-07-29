@@ -1,0 +1,1 @@
+"""Exercise plugin framework tests."""

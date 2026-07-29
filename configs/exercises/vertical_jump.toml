@@ -1,0 +1,60 @@
+schema_version = 1
+exercise_id = "vertical_jump"
+display_name = "Vertical Jump"
+version = 1
+required_landmarks = [
+  "left_shoulder",
+  "right_shoulder",
+  "left_hip",
+  "right_hip",
+  "left_knee",
+  "right_knee",
+  "left_ankle",
+  "right_ankle",
+]
+initial_phase = "calibrating"
+tags = ["power", "plyometric"]
+parameters = { calibration_samples = 30, stability_tolerance = 0.02, minimum_visibility = 0.6, minimum_presence = 0.6, lost_after_ms = 500, score_low_max = 0.18, score_medium_max = 0.32 }
+
+[[phases]]
+phase_id = "calibrating"
+
+[[phases]]
+phase_id = "ready"
+
+[[phases]]
+phase_id = "jumping"
+
+[[phases]]
+phase_id = "landed"
+
+[[transitions]]
+from_phase = "ready"
+to_phase = "jumping"
+minimum_duration_ms = 0
+conditions = [
+  { metric = "vertical_displacement", operator = "gte", threshold = 0.08 },
+]
+
+[[transitions]]
+from_phase = "jumping"
+to_phase = "landed"
+minimum_duration_ms = 100
+conditions = [
+  { metric = "vertical_displacement", operator = "lte", threshold = 0.04 },
+]
+
+[[metrics]]
+name = "vertical_displacement"
+calculator = "hip_midpoint_displacement"
+
+[[metrics]]
+name = "peak_displacement"
+calculator = "peak_value"
+parameters = { source = "vertical_displacement" }
+
+[[metrics]]
+name = "jump_score"
+calculator = "threshold_score"
+parameters = { source = "peak_displacement", low_max = 0.18, medium_max = 0.32 }
+

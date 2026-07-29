@@ -1,0 +1,1 @@
+"""Vertical-jump analyzer tests."""

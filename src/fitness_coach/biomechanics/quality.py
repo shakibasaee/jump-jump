@@ -41,6 +41,6 @@ def asymmetry_ratio(left: float, right: float) -> float:
 
 
 def symmetry_score(left: float, right: float) -> float:
-    """Return a clamped 0–100 score where equal bilateral values score 100."""
+    """Return a clamped 0-100 score where equal bilateral values score 100."""
 
     return max(0.0, 100.0 * (1.0 - asymmetry_ratio(left, right)))
