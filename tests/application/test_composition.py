@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 
 from fitness_coach.application import CompositionError, build_application
-from fitness_coach.config import Settings
+from fitness_coach.config import DEFAULT_EXERCISE_CONFIG_DIRECTORY, Settings
 
 
 def config_directory() -> Path:
-    return Path(__file__).parents[2] / "configs" / "exercises"
+    return DEFAULT_EXERCISE_CONFIG_DIRECTORY
 
 
 def test_composition_builds_complete_builtin_catalog() -> None:

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from fitness_coach.config import DEFAULT_EXERCISE_CONFIG_DIRECTORY
 from fitness_coach.exercises import (
     ExerciseConfigError,
     load_exercise_directory,
@@ -67,8 +68,9 @@ def test_load_directory_requires_existing_directory(tmp_path: Path) -> None:
 
 
 def test_repository_vertical_jump_definition_is_valid() -> None:
-    root = Path(__file__).parents[2]
-    spec = load_exercise_spec(root / "configs" / "exercises" / "vertical_jump.toml")
+    spec = load_exercise_spec(
+        DEFAULT_EXERCISE_CONFIG_DIRECTORY / "vertical_jump.toml"
+    )
 
     assert spec.exercise_id == "vertical_jump"
     assert len(spec.required_landmarks) == 8

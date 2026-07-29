@@ -41,6 +41,9 @@ packages = ["src/fitness_coach"]
 [tool.pytest.ini_options]
 addopts = "--strict-config --strict-markers --cov=fitness_coach --cov-report=term-missing --cov-fail-under=90"
 testpaths = ["tests"]
+markers = [
+    "performance: deterministic latency regression with a generous CI budget",
+]
 
 [tool.coverage.run]
 branch = true

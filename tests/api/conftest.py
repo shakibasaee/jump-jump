@@ -1,6 +1,5 @@
 """API client and pose payload fixtures."""
 
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -8,17 +7,16 @@ from fastapi.testclient import TestClient
 
 from fitness_coach.api import create_app
 from fitness_coach.application import build_application
-from fitness_coach.config import Settings
+from fitness_coach.config import DEFAULT_EXERCISE_CONFIG_DIRECTORY, Settings
 from fitness_coach.domain import PoseFrame
 from tests.exercises.squat.conftest import squat_pose
 
 
 @pytest.fixture
 def client() -> TestClient:
-    root = Path(__file__).parents[2]
     container = build_application(
         Settings(session_rest_after_ms=1000, _env_file=None),
-        config_directory=root / "configs" / "exercises",
+        config_directory=DEFAULT_EXERCISE_CONFIG_DIRECTORY,
         load_plugins=False,
     )
     return TestClient(create_app(container))

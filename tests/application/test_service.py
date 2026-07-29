@@ -1,7 +1,5 @@
 """End-to-end tests for framework-neutral application use cases."""
 
-from pathlib import Path
-
 import pytest
 
 from fitness_coach.application import (
@@ -10,15 +8,14 @@ from fitness_coach.application import (
     SessionAlreadyExistsError,
     build_application,
 )
-from fitness_coach.config import Settings
+from fitness_coach.config import DEFAULT_EXERCISE_CONFIG_DIRECTORY, Settings
 from tests.exercises.squat.conftest import squat_pose
 
 
 def service() -> FitnessCoachService:
-    root = Path(__file__).parents[2]
     return build_application(
         Settings(session_rest_after_ms=1000, _env_file=None),
-        config_directory=root / "configs" / "exercises",
+        config_directory=DEFAULT_EXERCISE_CONFIG_DIRECTORY,
         load_plugins=False,
     ).service
 

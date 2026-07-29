@@ -14,6 +14,7 @@
 - `nosniff` and clickjacking protection response headers.
 - Configurable graceful server shutdown.
 - Dependency-free latency benchmark harness with median, p95, maximum, and throughput.
+- Executable canonical squat benchmark and generous CI regression budget.
 - Reviewable JSON regression scenarios for squat and vertical jump behavior.
 - Readiness metadata that confirms registered exercise availability.
 
@@ -45,6 +46,17 @@ Human-readable JSON fixtures lock the expected phase sequence, repetition
 count, timing, ROM, and score for canonical squat and jump cycles. Threshold
 changes that alter behavior must therefore update a reviewable fixture rather
 than silently changing production outcomes.
+
+Run the analyzer benchmark independently from ML inference with:
+
+```powershell
+.venv\Scripts\python.exe benchmarks\benchmark_squat.py --iterations 10000
+```
+
+This benchmark measures landmark-domain construction and squat analysis. Camera
+capture and MediaPipe inference must be benchmarked separately on each target
+device because those results depend on the model, resolution, CPU/GPU, and
+driver stack.
 
 ## Day 15 readiness
 

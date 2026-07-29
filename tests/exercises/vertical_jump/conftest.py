@@ -1,17 +1,17 @@
 """Deterministic vertical-jump pose fixtures."""
 
-from pathlib import Path
-
 import pytest
 
+from fitness_coach.config import DEFAULT_EXERCISE_CONFIG_DIRECTORY
 from fitness_coach.domain import Landmark, LandmarkName, PoseFrame
 from fitness_coach.exercises import ExerciseSpec, load_exercise_spec
 
 
 @pytest.fixture
 def vertical_jump_spec() -> ExerciseSpec:
-    root = Path(__file__).parents[3]
-    return load_exercise_spec(root / "configs" / "exercises" / "vertical_jump.toml")
+    return load_exercise_spec(
+        DEFAULT_EXERCISE_CONFIG_DIRECTORY / "vertical_jump.toml"
+    )
 
 
 def jump_pose(

@@ -3,7 +3,12 @@
 import pytest
 from pydantic import ValidationError
 
-from fitness_coach.config import Environment, LogLevel, Settings
+from fitness_coach.config import (
+    DEFAULT_EXERCISE_CONFIG_DIRECTORY,
+    Environment,
+    LogLevel,
+    Settings,
+)
 
 
 def test_settings_have_safe_development_defaults() -> None:
@@ -13,7 +18,7 @@ def test_settings_have_safe_development_defaults() -> None:
     assert settings.log_level is LogLevel.INFO
     assert settings.log_json is False
     assert settings.service_name == "fitness-coach"
-    assert settings.exercise_config_directory.as_posix() == "configs/exercises"
+    assert settings.exercise_config_directory == DEFAULT_EXERCISE_CONFIG_DIRECTORY
     assert settings.session_rest_after_ms == 30_000
     assert settings.api_host == "127.0.0.1"
     assert settings.api_port == 8000

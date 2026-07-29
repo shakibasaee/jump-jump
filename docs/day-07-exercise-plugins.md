@@ -23,7 +23,8 @@
 
 Adding an exercise requires:
 
-1. Add a TOML definition under `configs/exercises/` or a plugin package.
+1. Add a TOML definition under the packaged `resources/exercises/` directory,
+   configure an external definition directory, or install a plugin package.
 2. Implement an `ExerciseAnalyzer` for its temporal behavior.
 3. Register the definition and factory from plugin code.
 
@@ -64,4 +65,3 @@ factories. Plugins are loaded in deterministic entry-point-name order.
 Day 8 can implement calibration and jump phases as a plugin without changing
 the registry or domain contracts. Its deterministic landmark fixtures will
 characterize the original README behavior.
-

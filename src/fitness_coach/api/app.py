@@ -33,13 +33,13 @@ from fitness_coach.application import (
     build_application,
 )
 from fitness_coach.exercises import UnknownExerciseError
+from fitness_coach.observability import OperationalMetrics
+from fitness_coach.observability.middleware import CallNext, observe_request
 from fitness_coach.sessions import (
     DuplicateSessionError,
     SessionError,
     SessionNotFoundError,
 )
-from fitness_coach.observability import OperationalMetrics
-from fitness_coach.observability.middleware import observe_request
 
 
 def _service(request: Request) -> FitnessCoachService:
@@ -86,10 +86,10 @@ def create_app(container: ApplicationContainer | None = None) -> FastAPI:
     )
 
     @app.middleware("http")
-    async def operational_middleware(request: Request, call_next: object) -> Response:
+    async def operational_middleware(request: Request, call_next: CallNext) -> Response:
         return await observe_request(
             request,
-            cast("CallNext", call_next),
+            call_next,
             metrics=cast(OperationalMetrics, app.state.metrics),
             max_request_bytes=resolved.settings.api_max_request_bytes,
             slow_request_ms=resolved.settings.api_slow_request_ms,
