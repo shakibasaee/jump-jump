@@ -1,5 +1,12 @@
 # Vertical Jump Counter — OpenCV + MediaPipe Pose
 
+> **Refactor status:** The implementation described below was not present in the
+> original repository history. It is retained as the compatibility specification
+> for a controlled reconstruction. See
+> [`docs/day-01-repository-review.md`](docs/day-01-repository-review.md) for the
+> recovery record and [`docs/development.md`](docs/development.md) for the new
+> project bootstrap instructions.
+
 A real-time webcam application that detects a person standing full-body in
 frame, calibrates a standing baseline, then counts vertical jumps and scores
 each one (1 = low, 2 = medium, 3 = high) on a clean HUD overlay.
