@@ -78,6 +78,14 @@ class ExerciseRegistry:
         except KeyError as error:
             raise UnknownExerciseError(f"unknown exercise: {exercise_id}") from error
 
+    def spec(self, exercise_id: str) -> ExerciseSpec:
+        """Return the immutable configuration used by an exercise factory."""
+
+        try:
+            return self._registrations[exercise_id].spec
+        except KeyError as error:
+            raise UnknownExerciseError(f"unknown exercise: {exercise_id}") from error
+
     @property
     def definitions(self) -> Mapping[str, ExerciseDefinition]:
         """Return an immutable, identifier-sorted catalog of definitions."""
