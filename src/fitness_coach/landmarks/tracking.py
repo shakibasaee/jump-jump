@@ -84,4 +84,3 @@ class TrackingLossMonitor:
             self._tracks.clear()
         else:
             self._tracks.pop(track_id, None)
-

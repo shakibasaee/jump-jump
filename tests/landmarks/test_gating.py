@@ -5,7 +5,6 @@ import pytest
 from fitness_coach.domain import Landmark, LandmarkName, PoseFrame
 from fitness_coach.landmarks import LandmarkGate, LandmarkGatePolicy, LandmarkGateResult
 
-
 REQUIRED = frozenset({LandmarkName.LEFT_HIP, LandmarkName.RIGHT_HIP})
 
 
@@ -68,4 +67,3 @@ def test_gate_policy_and_result_validate_consistency() -> None:
         LandmarkGateResult(accepted=True, missing=REQUIRED)
     with pytest.raises(ValueError, match="inverse"):
         LandmarkGateResult(accepted=False)
-

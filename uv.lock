@@ -205,10 +205,14 @@ name = "fitness-coach"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "mediapipe" },
     { name = "numpy" },
     { name = "pydantic-settings" },
     { name = "structlog" },
+]
+
+[package.optional-dependencies]
+mediapipe = [
+    { name = "mediapipe" },
 ]
 
 [package.dev-dependencies]
@@ -222,11 +226,12 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "mediapipe", specifier = "==0.10.21" },
+    { name = "mediapipe", marker = "extra == 'mediapipe'", specifier = "==0.10.21" },
     { name = "numpy", specifier = ">=1.26,<2" },
     { name = "pydantic-settings", specifier = ">=2.10,<3" },
     { name = "structlog", specifier = ">=25.4,<26" },
 ]
+provides-extras = ["mediapipe"]
 
 [package.metadata.requires-dev]
 dev = [

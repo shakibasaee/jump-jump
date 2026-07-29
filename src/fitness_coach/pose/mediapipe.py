@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from importlib import import_module
 from pathlib import Path
 from typing import Protocol, cast
 
@@ -51,9 +52,7 @@ class MediaPipePoseConfig:
         object.__setattr__(self, "model_path", Path(self.model_path))
         if self.max_poses < 1:
             raise ValueError("max_poses must be at least 1")
-        require_probability(
-            self.min_detection_confidence, "min_detection_confidence"
-        )
+        require_probability(self.min_detection_confidence, "min_detection_confidence")
         require_probability(self.min_presence_confidence, "min_presence_confidence")
         require_probability(self.min_tracking_confidence, "min_tracking_confidence")
 
@@ -88,7 +87,12 @@ class MediaPipePoseEstimator:
         if not config.model_path.is_file():
             raise FileNotFoundError(f"pose model not found: {config.model_path}")
 
-        import mediapipe as mp
+        try:
+            mp = import_module("mediapipe")
+        except ModuleNotFoundError as error:
+            raise PoseEstimationError(
+                "MediaPipe backend is not installed; install the 'mediapipe' extra"
+            ) from error
 
         options = mp.tasks.vision.PoseLandmarkerOptions(
             base_options=mp.tasks.BaseOptions(
@@ -101,7 +105,9 @@ class MediaPipePoseEstimator:
             min_tracking_confidence=config.min_tracking_confidence,
             output_segmentation_masks=False,
         )
-        task = cast(_PoseTask, mp.tasks.vision.PoseLandmarker.create_from_options(options))
+        task = cast(
+            _PoseTask, mp.tasks.vision.PoseLandmarker.create_from_options(options)
+        )
 
         def image_factory(data: npt.NDArray[np.uint8]) -> object:
             return mp.Image(image_format=mp.ImageFormat.SRGB, data=data)
@@ -185,7 +191,9 @@ class MediaPipePoseEstimator:
             try:
                 self._task.close()
             except RuntimeError as error:
-                raise PoseEstimationError("failed to close MediaPipe pose task") from error
+                raise PoseEstimationError(
+                    "failed to close MediaPipe pose task"
+                ) from error
             finally:
                 self._closed = True
 
@@ -198,4 +206,3 @@ class MediaPipePoseEstimator:
         """Close this estimator at context-manager exit."""
 
         self.close()
-

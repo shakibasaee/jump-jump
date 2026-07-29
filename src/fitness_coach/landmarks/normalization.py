@@ -86,4 +86,3 @@ def normalize_pose(frame: PoseFrame, *, minimum_scale: float = 1e-6) -> Normaliz
         origin_z=origin_z,
         torso_length=torso_length,
     )
-

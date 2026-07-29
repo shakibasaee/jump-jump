@@ -63,14 +63,16 @@ def test_smoother_reset_one_or_all_tracks() -> None:
     smoother.update(pose(0, 0, track_id="b"))
     smoother.reset("a")
 
-    assert smoother.update(pose(1, 10, track_id="a")).landmarks[
-        LandmarkName.LEFT_HIP
-    ].x == 10
-    assert smoother.update(pose(1, 10, track_id="b")).landmarks[
-        LandmarkName.LEFT_HIP
-    ].x == 5
+    assert (
+        smoother.update(pose(1, 10, track_id="a")).landmarks[LandmarkName.LEFT_HIP].x
+        == 10
+    )
+    assert (
+        smoother.update(pose(1, 10, track_id="b")).landmarks[LandmarkName.LEFT_HIP].x
+        == 5
+    )
     smoother.reset()
-    assert smoother.update(pose(0, 20, track_id="b")).landmarks[
-        LandmarkName.LEFT_HIP
-    ].x == 20
-
+    assert (
+        smoother.update(pose(0, 20, track_id="b")).landmarks[LandmarkName.LEFT_HIP].x
+        == 20
+    )

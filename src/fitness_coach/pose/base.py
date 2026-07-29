@@ -82,4 +82,3 @@ class PoseEstimator(Protocol):
         """Release native model resources; repeated calls must be safe."""
 
         ...
-

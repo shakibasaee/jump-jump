@@ -53,4 +53,3 @@ class FakePoseEstimator:
         """Close this estimator at context-manager exit."""
 
         self.close()
-

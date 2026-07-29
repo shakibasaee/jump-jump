@@ -2,7 +2,12 @@
 
 import pytest
 
-from fitness_coach.domain import Landmark, LandmarkName, MissingLandmarksError, PoseFrame
+from fitness_coach.domain import (
+    Landmark,
+    LandmarkName,
+    MissingLandmarksError,
+    PoseFrame,
+)
 from fitness_coach.landmarks import DegenerateBodyScaleError, normalize_pose
 
 
@@ -61,4 +66,3 @@ def test_normalization_rejects_degenerate_scale() -> None:
         normalize_pose(PoseFrame(timestamp_ms=0, landmarks=landmarks))
     with pytest.raises(ValueError, match="minimum_scale"):
         normalize_pose(reference_pose(), minimum_scale=0)
-

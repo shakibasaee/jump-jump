@@ -30,9 +30,12 @@
 
 ## Dependency decision
 
-MediaPipe is pinned to `0.10.21` for this sprint because it publishes a Windows
-x64 CPython 3.12 wheel. Newer MediaPipe releases must not be adopted until their
-target-platform wheel matrix and adapter regression suite are verified.
+MediaPipe is an optional backend extra, installed with
+`uv sync --extra mediapipe`. It is pinned to `0.10.21` for this sprint because
+that release publishes a Windows x64 CPython 3.12 wheel. Newer MediaPipe
+releases must not be adopted until their target-platform wheel matrix and
+adapter regression suite are verified. Keeping it optional prevents its large
+JAX, SciPy, and OpenCV dependency tree from burdening non-MediaPipe deployments.
 
 NumPy is a direct dependency because `ImageFrame` explicitly uses its array and
 typing contracts. NumPy remains outside the domain layer.
@@ -46,12 +49,27 @@ typing contracts. NumPy remains outside the domain layer.
   not stable cross-frame person identities.
 - Camera and video decoding are not part of the estimator. Frame sources belong
   to the pipeline/application layer.
-- Automated tests use an injected fake MediaPipe task. A real model smoke test
-  requires a separately provisioned `.task` artifact.
+- Automated tests use an injected fake MediaPipe task. The local runtime smoke
+  test additionally loaded the official lite model and processed a synthetic
+  RGB frame; webcam/video validation remains an application-layer concern once
+  frame sources are introduced.
+
+## Runtime verification
+
+The optional backend was verified locally with:
+
+- MediaPipe `0.10.21`.
+- JAXLIB `0.7.1`.
+- Google `pose_landmarker_lite`, float16 version 1.
+- Model SHA-256:
+  `59929E1D1EE95287735DDD833B19CF4AC46D29BC7AFDDBBF6753C459690D574A`.
+- A 256×256 black RGB frame in VIDEO mode at timestamp zero.
+- Successful zero-pose response and native-resource cleanup.
+
+The model is stored under the ignored `models/` directory and is not committed.
 
 ## Day 5 readiness
 
 Day 5 can build confidence policies, required-landmark gates, normalization,
 midpoints, smoothing, and tracking-loss handling entirely against canonical
 `PoseFrame` values.
-

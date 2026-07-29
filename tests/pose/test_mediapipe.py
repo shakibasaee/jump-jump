@@ -62,9 +62,7 @@ def frame(timestamp_ms: int = 100) -> ImageFrame:
 
 
 def task_with_poses(count: int = 1) -> Task:
-    poses = [
-        [RawLandmark() for _ in range(len(LandmarkName))] for _ in range(count)
-    ]
+    poses = [[RawLandmark() for _ in range(len(LandmarkName))] for _ in range(count)]
     return Task(Result(pose_landmarks=poses))
 
 
@@ -185,9 +183,7 @@ def test_config_validates_model_and_confidence(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="max_poses"):
         MediaPipePoseConfig(model_path=Path("model.task"), max_poses=0)
     with pytest.raises(ValueError, match="min_detection_confidence"):
-        MediaPipePoseConfig(
-            model_path=Path("model.task"), min_detection_confidence=1.1
-        )
+        MediaPipePoseConfig(model_path=Path("model.task"), min_detection_confidence=1.1)
     with pytest.raises(ValueError, match="min_presence_confidence"):
         MediaPipePoseConfig(model_path=Path("model.task"), min_presence_confidence=-1)
     with pytest.raises(ValueError, match="min_tracking_confidence"):

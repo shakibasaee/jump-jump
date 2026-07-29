@@ -65,4 +65,3 @@ class LandmarkSmoother:
 
     def _blend(self, previous: float, current: float) -> float:
         return self.alpha * current + (1.0 - self.alpha) * previous
-

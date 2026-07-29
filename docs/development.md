@@ -16,6 +16,12 @@ uv python install 3.11
 uv sync --all-groups
 ```
 
+Install the optional MediaPipe inference backend when needed:
+
+```bash
+uv sync --all-groups --extra mediapipe
+```
+
 Copy `.env.example` to `.env` only when overriding the safe defaults. `.env` is
 ignored and must never contain committed credentials.
 
@@ -61,4 +67,3 @@ objects so they can evolve independently.
 - CI must install with `uv sync --locked --all-groups`.
 - Dependency changes require a regenerated lockfile and the complete quality
   suite.
-

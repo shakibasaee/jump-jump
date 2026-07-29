@@ -11,11 +11,13 @@ requires-python = ">=3.11,<3.13"
 license = { text = "MIT" }
 authors = [{ name = "Shakib Asaee" }]
 dependencies = [
-    "mediapipe==0.10.21",
     "numpy>=1.26,<2",
     "pydantic-settings>=2.10,<3",
     "structlog>=25.4,<26",
 ]
+
+[project.optional-dependencies]
+mediapipe = ["mediapipe==0.10.21"]
 
 [project.scripts]
 fitness-coach = "fitness_coach.cli:main"

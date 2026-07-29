@@ -36,4 +36,3 @@ def test_fake_estimator_context_manager_closes_resource() -> None:
     estimator.close()
     with pytest.raises(EstimatorClosedError, match="closed"):
         estimator.estimate(image())
-

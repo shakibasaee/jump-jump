@@ -17,7 +17,9 @@ class LandmarkGatePolicy:
     def __post_init__(self) -> None:
         if not self.required_landmarks:
             raise ValueError("required_landmarks must not be empty")
-        object.__setattr__(self, "required_landmarks", frozenset(self.required_landmarks))
+        object.__setattr__(
+            self, "required_landmarks", frozenset(self.required_landmarks)
+        )
         require_probability(self.minimum_visibility, "minimum_visibility")
         require_probability(self.minimum_presence, "minimum_presence")
 
@@ -75,4 +77,3 @@ class LandmarkGate:
             low_visibility=low_visibility,
             low_presence=low_presence,
         )
-

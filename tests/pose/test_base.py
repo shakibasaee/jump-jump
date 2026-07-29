@@ -1,6 +1,7 @@
 """Tests for pose-estimator boundary contracts."""
 
 import numpy as np
+import numpy.typing as npt
 import pytest
 
 from fitness_coach.domain import CoordinateSpace
@@ -25,10 +26,10 @@ def test_image_frame_accepts_rgb_uint8_data() -> None:
     ],
 )
 def test_image_frame_rejects_invalid_image_data(
-    data: np.ndarray, message: str
+    data: npt.NDArray[np.generic], message: str
 ) -> None:
     with pytest.raises(ValueError, match=message):
-        ImageFrame(timestamp_ms=0, data=data)
+        ImageFrame(timestamp_ms=0, data=data)  # type: ignore[arg-type]
 
 
 def test_image_frame_rejects_invalid_metadata() -> None:
@@ -71,4 +72,3 @@ def test_capabilities_are_validated_and_immutable() -> None:
             coordinate_spaces=frozenset(),
             requires_monotonic_timestamps=True,
         )
-
