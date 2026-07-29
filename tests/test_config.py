@@ -17,6 +17,9 @@ def test_settings_have_safe_development_defaults() -> None:
     assert settings.session_rest_after_ms == 30_000
     assert settings.api_host == "127.0.0.1"
     assert settings.api_port == 8000
+    assert settings.allowed_hosts == ("127.0.0.1", "localhost", "testserver")
+    assert settings.api_max_request_bytes == 1_000_000
+    assert settings.api_graceful_shutdown_seconds == 10
 
 
 def test_settings_read_prefixed_environment_variables(
@@ -48,3 +51,9 @@ def test_settings_reject_non_positive_session_rest() -> None:
 def test_settings_reject_invalid_api_port() -> None:
     with pytest.raises(ValidationError):
         Settings(api_port=0, _env_file=None)
+
+
+def test_settings_reject_empty_allowed_hosts_when_resolved() -> None:
+    settings = Settings(api_allowed_hosts=" , ", _env_file=None)
+    with pytest.raises(ValueError, match="at least one"):
+        _ = settings.allowed_hosts

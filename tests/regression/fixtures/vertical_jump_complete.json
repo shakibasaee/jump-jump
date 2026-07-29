@@ -1,0 +1,15 @@
+{
+  "calibration_samples": 3,
+  "frames": [
+    {"timestamp_ms": 0, "hip_y": 0.50, "phase": "calibrating"},
+    {"timestamp_ms": 20, "hip_y": 0.50, "phase": "calibrating"},
+    {"timestamp_ms": 40, "hip_y": 0.50, "phase": "ready"},
+    {"timestamp_ms": 60, "hip_y": 0.49, "phase": "ready"},
+    {"timestamp_ms": 80, "hip_y": 0.46, "phase": "jumping"},
+    {"timestamp_ms": 120, "hip_y": 0.40, "phase": "jumping"},
+    {"timestamp_ms": 200, "hip_y": 0.49, "phase": "landed"}
+  ],
+  "expected_repetitions": 1,
+  "expected_duration_ms": 120,
+  "expected_score": 3.0
+}

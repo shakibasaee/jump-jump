@@ -28,11 +28,36 @@ def test_health_catalog_and_openapi(client: TestClient) -> None:
         "version": __version__,
     }
     assert ready.status_code == 200
+    assert ready.json()["exercises_registered"] == 2
     assert [item["exercise_id"] for item in catalog.json()] == [
         "squat",
         "vertical_jump",
     ]
     assert "/v1/sessions/{session_id}/frames" in schema.json()["paths"]
+
+
+def test_operational_headers_metrics_and_payload_limit(client: TestClient) -> None:
+    response = client.get("/health/live", headers={"X-Request-ID": "trace-123"})
+    assert response.headers["X-Request-ID"] == "trace-123"
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+
+    generated = client.get("/health/live", headers={"X-Request-ID": "not valid!"})
+    assert generated.headers["X-Request-ID"] != "not valid!"
+    assert len(generated.headers["X-Request-ID"]) == 32
+
+    metrics = client.get("/internal/metrics")
+    assert metrics.status_code == 200
+    assert metrics.json()["requests_total"] >= 3
+    assert metrics.json()["responses_by_status"]["2xx"] >= 2
+
+    oversized = client.post(
+        "/v1/exercises/squat/sessions",
+        content=b"{}",
+        headers={"Content-Length": "1000001", "Content-Type": "application/json"},
+    )
+    assert oversized.status_code == 413
+    assert oversized.json()["code"] == "payload_too_large"
 
 
 def test_complete_http_session_and_history(client: TestClient) -> None:

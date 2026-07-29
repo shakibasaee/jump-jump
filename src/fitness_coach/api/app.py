@@ -4,6 +4,7 @@ from typing import Annotated, cast
 
 from fastapi import Depends, FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from fitness_coach import __version__
 from fitness_coach.api.schemas import (
@@ -12,7 +13,9 @@ from fitness_coach.api.schemas import (
     ExerciseResponse,
     FinishSessionRequest,
     HealthResponse,
+    MetricsResponse,
     PoseFrameRequest,
+    ReadinessResponse,
     SessionRecordResponse,
     SessionSummaryResponse,
     StartSessionRequest,
@@ -35,6 +38,8 @@ from fitness_coach.sessions import (
     SessionError,
     SessionNotFoundError,
 )
+from fitness_coach.observability import OperationalMetrics
+from fitness_coach.observability.middleware import observe_request
 
 
 def _service(request: Request) -> FitnessCoachService:
@@ -42,6 +47,13 @@ def _service(request: Request) -> FitnessCoachService:
 
 
 ServiceDependency = Annotated[FitnessCoachService, Depends(_service)]
+
+
+def _metrics(request: Request) -> OperationalMetrics:
+    return cast(OperationalMetrics, request.app.state.metrics)
+
+
+MetricsDependency = Annotated[OperationalMetrics, Depends(_metrics)]
 
 
 def _error(status_code: int, code: str, error: Exception) -> JSONResponse:
@@ -68,6 +80,20 @@ def create_app(container: ApplicationContainer | None = None) -> FastAPI:
     )
     app.state.service = resolved.service
     app.state.settings = resolved.settings
+    app.state.metrics = OperationalMetrics()
+    app.add_middleware(
+        TrustedHostMiddleware, allowed_hosts=list(resolved.settings.allowed_hosts)
+    )
+
+    @app.middleware("http")
+    async def operational_middleware(request: Request, call_next: object) -> Response:
+        return await observe_request(
+            request,
+            cast("CallNext", call_next),
+            metrics=cast(OperationalMetrics, app.state.metrics),
+            max_request_bytes=resolved.settings.api_max_request_bytes,
+            slow_request_ms=resolved.settings.api_slow_request_ms,
+        )
 
     for not_found_type in (
         UnknownExerciseError,
@@ -89,11 +115,24 @@ def create_app(container: ApplicationContainer | None = None) -> FastAPI:
             service=resolved.settings.service_name, version=__version__
         )
 
-    @app.get("/health/ready", response_model=HealthResponse, tags=["health"])
-    def ready(service: ServiceDependency) -> HealthResponse:
-        service.catalog()
-        return HealthResponse(
-            service=resolved.settings.service_name, version=__version__
+    @app.get("/health/ready", response_model=ReadinessResponse, tags=["health"])
+    def ready(service: ServiceDependency) -> ReadinessResponse:
+        catalog = service.catalog()
+        return ReadinessResponse(
+            service=resolved.settings.service_name,
+            version=__version__,
+            exercises_registered=len(catalog),
+        )
+
+    @app.get("/internal/metrics", response_model=MetricsResponse, tags=["operations"])
+    def operational_metrics(metrics: MetricsDependency) -> MetricsResponse:
+        snapshot = metrics.snapshot()
+        return MetricsResponse(
+            requests_total=snapshot.requests_total,
+            requests_in_flight=snapshot.requests_in_flight,
+            average_duration_ms=snapshot.average_duration_ms,
+            maximum_duration_ms=snapshot.maximum_duration_ms,
+            responses_by_status=dict(snapshot.responses_by_status),
         )
 
     @app.get(

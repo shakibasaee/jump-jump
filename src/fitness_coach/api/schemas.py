@@ -35,6 +35,18 @@ class HealthResponse(ApiModel):
     version: str
 
 
+class ReadinessResponse(HealthResponse):
+    exercises_registered: int
+
+
+class MetricsResponse(ApiModel):
+    requests_total: int
+    requests_in_flight: int
+    average_duration_ms: float
+    maximum_duration_ms: float
+    responses_by_status: dict[str, int]
+
+
 class ErrorResponse(ApiModel):
     code: str
     detail: str

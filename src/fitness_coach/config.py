@@ -47,3 +47,18 @@ class Settings(BaseSettings):
     session_rest_after_ms: int = Field(default=30_000, ge=1)
     api_host: str = Field(default="127.0.0.1", min_length=1)
     api_port: int = Field(default=8000, ge=1, le=65_535)
+    api_allowed_hosts: str = "127.0.0.1,localhost,testserver"
+    api_max_request_bytes: int = Field(default=1_000_000, ge=1024)
+    api_slow_request_ms: float = Field(default=500.0, gt=0)
+    api_graceful_shutdown_seconds: int = Field(default=10, ge=1)
+
+    @property
+    def allowed_hosts(self) -> tuple[str, ...]:
+        """Return normalized trusted hosts from the environment-safe string."""
+
+        hosts = tuple(
+            item.strip() for item in self.api_allowed_hosts.split(",") if item.strip()
+        )
+        if not hosts:
+            raise ValueError("api_allowed_hosts must include at least one host")
+        return hosts

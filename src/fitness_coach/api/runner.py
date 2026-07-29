@@ -17,4 +17,5 @@ def main() -> None:
         create_app(build_application(settings)),
         host=settings.api_host,
         port=settings.api_port,
+        timeout_graceful_shutdown=settings.api_graceful_shutdown_seconds,
     )
