@@ -21,6 +21,7 @@ from fitness_coach.domain.metrics import (
     MetricValue,
     SessionMetrics,
 )
+from fitness_coach.domain.sessions import SessionRecord, SetSummary
 
 __all__ = [
     "AnalysisResult",
@@ -40,4 +41,6 @@ __all__ = [
     "PoseFrame",
     "RepEvent",
     "SessionMetrics",
+    "SessionRecord",
+    "SetSummary",
 ]

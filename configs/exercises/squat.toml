@@ -1,0 +1,130 @@
+schema_version = 1
+exercise_id = "squat"
+display_name = "Squat"
+version = 1
+required_landmarks = [
+  "left_shoulder",
+  "right_shoulder",
+  "left_hip",
+  "right_hip",
+  "left_knee",
+  "right_knee",
+  "left_ankle",
+  "right_ankle",
+]
+initial_phase = "standing"
+tags = ["strength", "lower_body"]
+parameters = { minimum_visibility = 0.6, minimum_presence = 0.6, lost_after_ms = 500, standing_knee_angle = 160.0, eccentric_knee_angle = 155.0, bottom_knee_angle = 100.0, ascent_delta = 5.0, minimum_rep_duration_ms = 500 }
+
+[[phases]]
+phase_id = "standing"
+
+[[phases]]
+phase_id = "eccentric"
+
+[[phases]]
+phase_id = "bottom"
+
+[[phases]]
+phase_id = "concentric"
+
+[[transitions]]
+from_phase = "standing"
+to_phase = "eccentric"
+conditions = [
+  { metric = "mean_knee_angle", operator = "lte", threshold = 155.0 },
+]
+
+[[transitions]]
+from_phase = "eccentric"
+to_phase = "bottom"
+conditions = [
+  { metric = "mean_knee_angle", operator = "lte", threshold = 100.0 },
+]
+
+[[transitions]]
+from_phase = "bottom"
+to_phase = "concentric"
+conditions = [
+  { metric = "mean_knee_angle", operator = "gte", threshold = 105.0 },
+]
+
+[[transitions]]
+from_phase = "concentric"
+to_phase = "standing"
+minimum_duration_ms = 500
+conditions = [
+  { metric = "mean_knee_angle", operator = "gte", threshold = 160.0 },
+]
+
+[[metrics]]
+name = "mean_knee_angle"
+calculator = "bilateral_joint_angle_mean"
+parameters = { joint = "knee" }
+
+[[metrics]]
+name = "mean_hip_angle"
+calculator = "bilateral_joint_angle_mean"
+parameters = { joint = "hip" }
+
+[[metrics]]
+name = "knee_rom"
+calculator = "range_of_motion"
+parameters = { source = "mean_knee_angle" }
+
+[[metrics]]
+name = "hip_rom"
+calculator = "range_of_motion"
+parameters = { source = "mean_hip_angle" }
+
+[[metrics]]
+name = "squat_depth"
+calculator = "hip_to_knee_depth"
+
+[[metrics]]
+name = "torso_lean"
+calculator = "torso_angle_from_vertical"
+
+[[metrics]]
+name = "knee_symmetry_score"
+calculator = "bilateral_symmetry"
+
+[[metrics]]
+name = "cadence"
+calculator = "session_cadence"
+
+[[coaching_rules]]
+rule_id = "chest_up"
+message = "Keep your chest up"
+severity = "warning"
+priority = 20
+phases = ["eccentric", "bottom", "concentric"]
+minimum_duration_ms = 250
+cooldown_ms = 1500
+conditions = [
+  { metric = "torso_lean", operator = "gt", threshold = 30.0 },
+]
+
+[[coaching_rules]]
+rule_id = "even_knees"
+message = "Keep both knees moving evenly"
+severity = "warning"
+priority = 10
+phases = ["eccentric", "bottom", "concentric"]
+minimum_duration_ms = 200
+cooldown_ms = 1500
+conditions = [
+  { metric = "knee_symmetry_score", operator = "lt", threshold = 85.0 },
+]
+
+[[coaching_rules]]
+rule_id = "squat_deeper"
+message = "Squat deeper"
+severity = "info"
+priority = 10
+phases = ["eccentric"]
+minimum_duration_ms = 700
+cooldown_ms = 2000
+conditions = [
+  { metric = "mean_knee_angle", operator = "gt", threshold = 100.0 },
+]

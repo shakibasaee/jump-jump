@@ -89,6 +89,42 @@ def test_spec_validates_and_converts_to_domain() -> None:
             "metric names",
         ),
         ({"tags": ["test", "test"]}, "tags must be unique"),
+        (
+            {
+                "coaching_rules": [
+                    {
+                        "rule_id": "posture",
+                        "message": "Correct posture",
+                        "phases": ["missing"],
+                        "conditions": [
+                            {"metric": "hip_angle", "operator": "gt", "threshold": 20}
+                        ],
+                    }
+                ]
+            },
+            "configured phases",
+        ),
+        (
+            {
+                "coaching_rules": [
+                    {
+                        "rule_id": "same",
+                        "message": "First",
+                        "conditions": [
+                            {"metric": "hip_angle", "operator": "gt", "threshold": 20}
+                        ],
+                    },
+                    {
+                        "rule_id": "same",
+                        "message": "Second",
+                        "conditions": [
+                            {"metric": "hip_angle", "operator": "lt", "threshold": 20}
+                        ],
+                    },
+                ]
+            },
+            "rule identifiers",
+        ),
         ({"unexpected": True}, "Extra inputs"),
     ],
 )

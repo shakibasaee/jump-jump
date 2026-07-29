@@ -6,7 +6,7 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from fitness_coach.domain import ExerciseDefinition, LandmarkName
+from fitness_coach.domain import ExerciseDefinition, FeedbackSeverity, LandmarkName
 
 IDENTIFIER_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -32,6 +32,19 @@ class ConditionSpec(FrozenConfigModel):
     metric: str = Field(min_length=1, pattern=IDENTIFIER_PATTERN.pattern)
     operator: ConditionOperator
     threshold: float
+
+
+class FeedbackRuleSpec(FrozenConfigModel):
+    """Configurable coaching rule evaluated against analyzer output metrics."""
+
+    rule_id: str = Field(min_length=1, pattern=IDENTIFIER_PATTERN.pattern)
+    message: str = Field(min_length=1)
+    severity: FeedbackSeverity = FeedbackSeverity.INFO
+    priority: int = Field(default=0, ge=0)
+    phases: tuple[str, ...] = ()
+    conditions: tuple[ConditionSpec, ...] = Field(min_length=1)
+    minimum_duration_ms: int = Field(default=0, ge=0)
+    cooldown_ms: int = Field(default=2000, ge=0)
 
 
 class PhaseSpec(FrozenConfigModel):
@@ -69,6 +82,7 @@ class ExerciseSpec(FrozenConfigModel):
     phases: tuple[PhaseSpec, ...] = Field(min_length=1)
     transitions: tuple[TransitionSpec, ...] = ()
     metrics: tuple[MetricSpec, ...] = ()
+    coaching_rules: tuple[FeedbackRuleSpec, ...] = ()
     tags: tuple[str, ...] = ()
     parameters: dict[str, str | int | float | bool] = Field(default_factory=dict)
 
@@ -97,6 +111,16 @@ class ExerciseSpec(FrozenConfigModel):
             raise ValueError("metric names must be unique")
         if len(self.tags) != len(set(self.tags)):
             raise ValueError("tags must be unique")
+        rule_ids = tuple(rule.rule_id for rule in self.coaching_rules)
+        if len(rule_ids) != len(set(rule_ids)):
+            raise ValueError("coaching rule identifiers must be unique")
+        for rule in self.coaching_rules:
+            if len(rule.phases) != len(set(rule.phases)):
+                raise ValueError("coaching rule phases must be unique")
+            if any(phase not in phase_ids for phase in rule.phases):
+                raise ValueError(
+                    "coaching rule phases must reference configured phases"
+                )
         return self
 
     def to_domain(self) -> ExerciseDefinition:

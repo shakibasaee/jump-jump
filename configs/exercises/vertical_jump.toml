@@ -58,3 +58,13 @@ name = "jump_score"
 calculator = "threshold_score"
 parameters = { source = "peak_displacement", low_max = 0.18, medium_max = 0.32 }
 
+[[coaching_rules]]
+rule_id = "jump_higher"
+message = "Drive upward more explosively"
+severity = "info"
+priority = 10
+phases = ["landed"]
+cooldown_ms = 1000
+conditions = [
+  { metric = "jump_score", operator = "lte", threshold = 1.0 },
+]
