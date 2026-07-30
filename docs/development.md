@@ -2,68 +2,58 @@
 
 ## Supported environment
 
-- Python 3.11 or 3.12
-- Windows or Linux
-- `uv` for Python installation, dependency resolution, and task execution
-
-Python 3.11 is the preferred local version because the pose stack introduced in
-a later sprint must remain compatible with MediaPipe.
+- Python 3.11 and 3.12
+- Windows and Linux
+- `uv` for dependency and environment management
 
 ## Bootstrap
 
-```bash
-uv python install 3.11
+```powershell
+uv python install 3.12
 uv sync --all-groups
 ```
 
-Install the optional MediaPipe inference backend when needed:
+For local MediaPipe inference:
 
-```bash
+```powershell
 uv sync --all-groups --extra mediapipe
 ```
 
-Copy `.env.example` to `.env` only when overriding the safe defaults. `.env` is
-ignored and must never contain committed credentials.
+## Required checks
 
-## Quality commands
-
-```bash
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy
+```powershell
+uv lock --check
+uv run ruff format --check src tests benchmarks
+uv run ruff check src tests benchmarks
+uv run mypy src tests benchmarks
 uv run pytest
-uv run pre-commit run --all-files
+uv build
 ```
 
-To install the local Git hooks:
+## Applications
 
-```bash
-uv run pre-commit install
-```
-
-## Diagnostic CLI
-
-```bash
-uv run fitness-coach
+```powershell
 uv run fitness-coach --json
-uv run fitness-coach --version
+uv run fitness-coach-api
 ```
 
-The CLI currently verifies packaging, configuration, and logging. Exercise and
-pose commands will be added only after their domain contracts are designed.
+API documentation is available at `http://127.0.0.1:8000/docs`.
 
 ## Configuration policy
 
-Application settings use the `FITNESS_COACH_` environment prefix. The root
-settings object is reserved for deployment-level concerns. Exercise thresholds,
-pose models, and coaching rules will use separate versioned configuration
-objects so they can evolve independently.
+Deployment settings use the `FITNESS_COACH_` prefix. Built-in exercise and
+coaching definitions are packaged under `fitness_coach/resources/exercises` so
+wheel installs work independently of the repository. Set
+`FITNESS_COACH_EXERCISE_CONFIG_DIRECTORY` to use an external validated catalog.
+
+Application settings must not contain exercise thresholds. Exercise-specific
+behavior belongs in a versioned definition, while secret material belongs in a
+deployment secret manager rather than `.env` or source control.
 
 ## Dependency policy
 
-- Declare runtime dependencies under `[project].dependencies`.
-- Declare development-only tools under `[dependency-groups].dev`.
-- Commit `uv.lock`.
-- CI must install with `uv sync --locked --all-groups`.
-- Dependency changes require a regenerated lockfile and the complete quality
-  suite.
+- Runtime dependencies belong under `[project].dependencies`.
+- Developer tools belong in `[dependency-groups].dev`.
+- Optional inference backends belong in named extras.
+- Commit `uv.lock` and install with `--locked` in CI and containers.
+- Run the full gate and wheel smoke test after dependency changes.

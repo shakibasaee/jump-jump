@@ -68,9 +68,7 @@ def test_load_directory_requires_existing_directory(tmp_path: Path) -> None:
 
 
 def test_repository_vertical_jump_definition_is_valid() -> None:
-    spec = load_exercise_spec(
-        DEFAULT_EXERCISE_CONFIG_DIRECTORY / "vertical_jump.toml"
-    )
+    spec = load_exercise_spec(DEFAULT_EXERCISE_CONFIG_DIRECTORY / "vertical_jump.toml")
 
     assert spec.exercise_id == "vertical_jump"
     assert len(spec.required_landmarks) == 8

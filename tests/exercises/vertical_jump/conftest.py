@@ -9,9 +9,7 @@ from fitness_coach.exercises import ExerciseSpec, load_exercise_spec
 
 @pytest.fixture
 def vertical_jump_spec() -> ExerciseSpec:
-    return load_exercise_spec(
-        DEFAULT_EXERCISE_CONFIG_DIRECTORY / "vertical_jump.toml"
-    )
+    return load_exercise_spec(DEFAULT_EXERCISE_CONFIG_DIRECTORY / "vertical_jump.toml")
 
 
 def jump_pose(

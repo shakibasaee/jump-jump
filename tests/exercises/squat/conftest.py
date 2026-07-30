@@ -1,6 +1,7 @@
 """Deterministic squat pose fixtures."""
 
 import math
+
 import pytest
 
 from fitness_coach.config import DEFAULT_EXERCISE_CONFIG_DIRECTORY

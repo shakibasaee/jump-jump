@@ -1,148 +1,123 @@
-# Vertical Jump Counter — OpenCV + MediaPipe Pose
+# Jump Jump — AI Fitness Coach Foundation
 
-> **Refactor status:** The implementation described below was not present in the
-> original repository history. It is retained as the compatibility specification
-> for a controlled reconstruction. See
-> [`docs/day-01-repository-review.md`](docs/day-01-repository-review.md) for the
-> recovery record and [`docs/development.md`](docs/development.md) for the new
-> project bootstrap instructions.
+Jump Jump is a typed, configuration-driven Python platform for real-time human
+movement analysis. It converts estimator-neutral pose landmarks into exercise
+phases, repetitions, biomechanics metrics, coaching feedback, sets, and session
+history through a versioned HTTP API.
 
-A real-time webcam application that detects a person standing full-body in
-frame, calibrates a standing baseline, then counts vertical jumps and scores
-each one (1 = low, 2 = medium, 3 = high) on a clean HUD overlay.
+The current release supports **squats** and **vertical jumps**. It is a
+production-oriented engineering foundation, not a clinical device or a fully
+validated commercial coaching product.
 
----
+## Capabilities
 
-## 1. Prerequisites & Installation
+- MediaPipe Pose adapter behind a backend-neutral estimator protocol.
+- Landmark confidence gating, normalization, smoothing, and loss recovery.
+- Joint angles, ROM, cadence, symmetry, displacement, and quality scores.
+- Plugin-based exercise analyzers with validated TOML definitions.
+- Configurable real-time coaching rules with debounce and cooldown.
+- Session lifecycle, automatic set grouping, and immutable history records.
+- Framework-neutral application service and typed FastAPI transport.
+- Correlation IDs, structured logs, health probes, metrics, request limits, and
+  trusted-host enforcement.
+- Deterministic regression fixtures, strict typing, coverage gates, and latency
+  benchmarks.
 
-- Python **3.8 – 3.11** (MediaPipe wheels are most reliable in this range).
-- A working webcam.
-- [`uv`](https://docs.astral.sh/uv/) as the package manager.
+## Architecture
 
-```bash
-# install uv (if needed)
-curl -LsSf https://astral.sh/uv/install.sh | sh   # macOS/Linux
-# Windows: powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
-
-# create the env + install all dependencies from pyproject.toml
-uv sync
+```text
+ImageFrame -> PoseEstimator -> PoseFrame -> ExerciseAnalyzer
+                                              |
+                                              v
+                                      FeedbackRuleEngine
+                                              |
+                                              v
+                                      SessionCoordinator
+                                              |
+                  HTTP API <- ApplicationService -> SessionStore
 ```
 
-`uv sync` creates `.venv/`, pins a compatible interpreter, and installs
-`opencv-python`, `mediapipe`, and `numpy`.
+Domain and exercise logic do not import FastAPI, OpenCV, or MediaPipe. New
+exercise packages register a validated definition and analyzer factory without
+changing the analysis engine.
 
-> If `mediapipe` has no wheel for your default Python, pin a supported one:
-> `uv python install 3.11 && uv sync --python 3.11`.
+## Requirements
 
-**Pose model:** the app uses the MediaPipe **Tasks** `PoseLandmarker`. On first
-run it auto-downloads `pose_landmarker_lite.task` (~5.6 MB) next to the script,
-so the first launch needs an internet connection. The file is cached and reused
-afterwards. Override the path/URL via `Config.model_path` / `Config.model_url`.
+- Python 3.11 or 3.12
+- [uv](https://docs.astral.sh/uv/)
+- MediaPipe extra only when running local pose inference
 
----
+## Setup
 
-## 2. How to Run / Exit
-
-```bash
-uv run jump_counter.py
-# or, via the installed script entry point:
-uv run jump-counter
+```powershell
+uv sync --all-groups
 ```
 
-1. Stand back so your **whole body** (shoulders → ankles) is visible.
-2. Hold still — the **Calibrating** bar fills and locks your standing baseline.
-3. State flips to **Ready**. Jump. Each landing increments the counter and
-   shows the score of the last jump.
-4. Press **`q`** in the video window to quit. The camera and all OpenCV
-   windows are released cleanly.
+Include MediaPipe when needed:
 
-To use a different camera or resolution, edit the `Config` dataclass at the top
-of `jump_counter.py` (e.g. `camera_index`, `process_width`).
-
----
-
-## 3. How the Logic Works
-
-### 3.1 Full-body gate
-Eight landmarks are required visible above `visibility_threshold` (0.6):
-both **shoulders, hips, knees, ankles**. If any drops below, the frame is
-treated as "not full body" and feeds the tracking-loss logic — jump detection
-never runs on a partial body.
-
-### 3.2 Scale-invariant reference
-Normalised MediaPipe coordinates change with distance from the camera, so raw
-pixel/normalised displacement is not comparable between users or sessions.
-Instead, every threshold is expressed as a fraction of **torso length**:
-
-```
-torso = | y_hip_mid − y_shoulder_mid |        (normalised units)
+```powershell
+uv sync --all-groups --extra mediapipe
 ```
 
-This makes detection and scoring roughly invariant to how far the user stands
-from the camera.
+## Run the API
 
-### 3.3 Calibration (baseline)
-While `CALIBRATING`, the hip-midpoint Y is buffered over
-`calibration_frames` (30) frames. When the standard deviation of that buffer
-is below `stability_tolerance` (0.02) — i.e. the user is standing still — the
-mean is locked as `baseline_hip_y` and the mean torso length as the scale
-reference. State → `READY`.
-
-### 3.4 Jump state-machine
-Image Y grows **downward**, so moving *up* makes hip-Y *smaller*. Upward
-displacement ratio:
-
-```
-disp = (baseline_hip_y − hip_y_now) / torso_length
+```powershell
+uv run fitness-coach-api
 ```
 
-| From | Condition | To | Action |
-|------|-----------|-----|--------|
-| READY / LANDED | `disp ≥ takeoff_ratio` (0.08) | JUMPING | record takeoff time, reset peak |
-| JUMPING | each frame | JUMPING | `peak = max(peak, disp)` |
-| JUMPING | `disp ≤ landing_ratio` (0.04) **and** air-time ≥ `min_air_time` (0.10 s) | LANDED | **count++**, score the jump |
+Default URLs:
 
-The `min_air_time` debounce rejects single-frame jitter from being counted as a
-jump. `LANDED` behaves like `READY` for the next takeoff, so jumps chain.
+- API documentation: `http://127.0.0.1:8000/docs`
+- Readiness: `http://127.0.0.1:8000/health/ready`
+- Operational metrics: `http://127.0.0.1:8000/internal/metrics`
 
-### 3.5 Scoring
-The score uses the **peak upward displacement** reached during the jump:
+The API currently receives canonical pose landmarks. Camera capture and image
+upload are intentionally separate adapters rather than hidden inside HTTP
+handlers.
 
+## Quality gates
+
+```powershell
+uv lock --check
+uv run ruff format --check src tests benchmarks
+uv run ruff check src tests benchmarks
+uv run mypy src tests benchmarks
+uv run pytest
+uv build
 ```
-peak < score_low_max (0.18)  → 1  (Low)
-peak < score_med_max (0.32)  → 2  (Medium)
-otherwise                    → 3  (High)
+
+Run the analyzer-only latency benchmark:
+
+```powershell
+uv run python benchmarks/benchmark_squat.py --iterations 10000
 ```
 
-Because `peak` is normalised by torso length, "high" means high relative to the
-user's own body, not absolute pixels.
+## Configuration
 
-### 3.6 Robustness
-If the pose is lost or the body is no longer fully visible for more than
-`max_lost_frames` (15) consecutive frames, the tracker **keeps the jump count**
-but resets to `CALIBRATING` to re-establish a clean baseline. Inference
-exceptions are caught per-frame, and camera grab failures are skipped rather
-than crashing the loop.
+Deployment settings use the `FITNESS_COACH_` prefix. See [.env.example](.env.example)
+for supported operational values. Exercise and coaching thresholds are
+versioned package resources and can be replaced with an external directory via
+`FITNESS_COACH_EXERCISE_CONFIG_DIRECTORY`.
 
----
+## Documentation
 
-## 4. Performance Notes
-- Inference runs on a frame **downscaled to `process_width`** (640 px); the HUD
-  and skeleton draw on the full-resolution frame (normalised coords map to any
-  size).
-- Inference runs in `RunningMode.VIDEO` with the **lite** model, which keeps
-  per-frame latency low; swap `model_path`/`model_url` to the `full`/`heavy`
-  variants for more accuracy at lower FPS.
-- A rolling 30-sample FPS estimate is shown top-left.
+- [Architecture](docs/architecture.md)
+- [Development](docs/development.md)
+- [Deployment](docs/deployment.md)
+- [Security policy](SECURITY.md)
+- [Release checklist](docs/release-checklist.md)
+- [15-day sprint completion](docs/day-15-production-readiness.md)
 
----
+## Important limitations
 
-## 5. Tuning Cheatsheet (`Config`)
-| Field | Effect |
-|-------|--------|
-| `takeoff_ratio` / `landing_ratio` | sensitivity of jump start/end |
-| `score_low_max` / `score_med_max` | score band boundaries |
-| `min_air_time` | jitter debounce |
-| `stability_tolerance` | how still you must stand to calibrate |
-| `process_width` | inference resolution: speed vs accuracy |
-| `model_path` / `model_url` | swap lite/full/heavy pose model |
+- Outputs are image-plane estimates, not clinical measurements.
+- No dataset-backed accuracy claim has been established yet.
+- The default session store and operational metrics are process-local.
+- Authentication, authorization, TLS, rate limiting, and durable storage must be
+  supplied before public or multi-user deployment.
+- The bundled model is not downloaded automatically; operators must provision
+  and verify their chosen MediaPipe model artifact.
+
+## License
+
+[MIT](LICENSE)

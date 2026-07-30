@@ -10,6 +10,17 @@ readme = "README.md"
 requires-python = ">=3.11,<3.13"
 license = { text = "MIT" }
 authors = [{ name = "Shakib Asaee" }]
+keywords = ["computer-vision", "fitness", "pose-estimation", "biomechanics"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
 dependencies = [
     "fastapi>=0.139,<0.140",
     "numpy>=1.26,<2",
@@ -24,6 +35,11 @@ mediapipe = ["mediapipe==0.10.21"]
 [project.scripts]
 fitness-coach = "fitness_coach.cli:main"
 fitness-coach-api = "fitness_coach.api.runner:main"
+
+[project.urls]
+Homepage = "https://github.com/shakibasaee/jump-jump"
+Issues = "https://github.com/shakibasaee/jump-jump/issues"
+Source = "https://github.com/shakibasaee/jump-jump"
 
 [dependency-groups]
 dev = [

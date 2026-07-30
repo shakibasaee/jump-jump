@@ -3,10 +3,9 @@
 import argparse
 import json
 from dataclasses import asdict
-from pathlib import Path
 
-from fitness_coach.domain import Landmark, LandmarkName, PoseFrame
 from fitness_coach.config import DEFAULT_EXERCISE_CONFIG_DIRECTORY
+from fitness_coach.domain import Landmark, LandmarkName, PoseFrame
 from fitness_coach.evaluation import benchmark_operation
 from fitness_coach.exercises import load_exercise_spec
 from fitness_coach.exercises.squat import SquatAnalyzer
