@@ -73,6 +73,12 @@ class SquatConfig:
     ascent_delta: float = 5.0
     minimum_rep_duration_ms: int = 500
     minimum_torso_length: float = 1e-6
+    score_good_rom: float = 50.0
+    score_mid_rom: float = 35.0
+    score_good_symmetry: float = 90.0
+    score_mid_symmetry: float = 80.0
+    score_good_torso_lean: float = 30.0
+    score_mid_torso_lean: float = 40.0
 
     def __post_init__(self) -> None:
         for name in ("minimum_visibility", "minimum_presence"):
@@ -89,6 +95,12 @@ class SquatConfig:
             "bottom_knee_angle",
             "ascent_delta",
             "minimum_torso_length",
+            "score_good_rom",
+            "score_mid_rom",
+            "score_good_symmetry",
+            "score_mid_symmetry",
+            "score_good_torso_lean",
+            "score_mid_torso_lean",
         ):
             value = getattr(self, name)
             if not math.isfinite(value) or value <= 0:
@@ -104,6 +116,12 @@ class SquatConfig:
             )
         if self.bottom_knee_angle + self.ascent_delta >= self.standing_knee_angle:
             raise ValueError("ascent_delta is incompatible with knee thresholds")
+        if self.score_mid_rom >= self.score_good_rom:
+            raise ValueError("score ROM thresholds must satisfy mid < good")
+        if self.score_mid_symmetry >= self.score_good_symmetry:
+            raise ValueError("score symmetry thresholds must satisfy mid < good")
+        if self.score_good_torso_lean >= self.score_mid_torso_lean:
+            raise ValueError("score torso thresholds must satisfy good < mid")
 
     @classmethod
     def from_spec(cls, spec: ExerciseSpec) -> "SquatConfig":
@@ -120,6 +138,12 @@ class SquatConfig:
             minimum_rep_duration_ms=int(
                 _numeric_parameter(spec, "minimum_rep_duration_ms", 500)
             ),
+            score_good_rom=_numeric_parameter(spec, "score_good_rom", 50),
+            score_mid_rom=_numeric_parameter(spec, "score_mid_rom", 35),
+            score_good_symmetry=_numeric_parameter(spec, "score_good_symmetry", 90),
+            score_mid_symmetry=_numeric_parameter(spec, "score_mid_symmetry", 80),
+            score_good_torso_lean=_numeric_parameter(spec, "score_good_torso_lean", 30),
+            score_mid_torso_lean=_numeric_parameter(spec, "score_mid_torso_lean", 40),
         )
 
 
@@ -154,6 +178,8 @@ class SquatAnalyzer:
         self._minimum_knee_angle: float | None = None
         self._minimum_hip_angle: float | None = None
         self._maximum_depth: float | None = None
+        self._minimum_symmetry_score: float | None = None
+        self._maximum_torso_lean: float | None = None
         self._repetition_count = 0
         self._session_started_at_ms: int | None = None
         self._track_id: str | None = None
@@ -357,6 +383,8 @@ class SquatAnalyzer:
         self._minimum_knee_angle = features.mean_knee_angle
         self._minimum_hip_angle = features.mean_hip_angle
         self._maximum_depth = features.squat_depth
+        self._minimum_symmetry_score = features.knee_symmetry_score
+        self._maximum_torso_lean = features.torso_lean
         self._standing_confirmed = False
 
     def _update_rep_extrema(self, features: _Features) -> None:
@@ -371,6 +399,14 @@ class SquatAnalyzer:
         self._maximum_depth = max(
             self._require_value(self._maximum_depth, "maximum depth"),
             features.squat_depth,
+        )
+        self._minimum_symmetry_score = min(
+            self._require_value(self._minimum_symmetry_score, "minimum symmetry"),
+            features.knee_symmetry_score,
+        )
+        self._maximum_torso_lean = max(
+            self._require_value(self._maximum_torso_lean, "maximum torso lean"),
+            features.torso_lean,
         )
 
     def _ascent_threshold(self) -> float:
@@ -394,6 +430,7 @@ class SquatAnalyzer:
             hip_rom = self._require_value(
                 self._start_hip_angle, "start hip angle"
             ) - self._require_value(self._minimum_hip_angle, "minimum hip angle")
+            score = self._score_rep(knee_rom)
             metrics.extend(
                 (
                     self._metric("knee_rom", knee_rom, MetricUnit.DEGREES, frame),
@@ -404,6 +441,7 @@ class SquatAnalyzer:
                         MetricUnit.NORMALIZED,
                         frame,
                     ),
+                    self._metric("rep_score", score, MetricUnit.SCORE, frame),
                 )
             )
             events = (
@@ -412,12 +450,30 @@ class SquatAnalyzer:
                     repetition_index=self.repetition_count,
                     timestamp_ms=timestamp_ms,
                     duration_ms=duration_ms,
+                    score=score,
                 ),
             )
         self._clear_rep_state()
         self._standing_confirmed = True
         self._transition(PHASE_STANDING, timestamp_ms)
         return events, metrics
+
+    def _score_rep(self, knee_rom: float) -> float:
+        symmetry = self._require_value(self._minimum_symmetry_score, "minimum symmetry")
+        torso_lean = self._require_value(self._maximum_torso_lean, "maximum torso lean")
+        if (
+            knee_rom >= self.config.score_good_rom
+            and symmetry >= self.config.score_good_symmetry
+            and torso_lean <= self.config.score_good_torso_lean
+        ):
+            return 3.0
+        if (
+            knee_rom >= self.config.score_mid_rom
+            and symmetry >= self.config.score_mid_symmetry
+            and torso_lean <= self.config.score_mid_torso_lean
+        ):
+            return 2.0
+        return 1.0
 
     def _cancel_active_rep(self, timestamp_ms: int) -> None:
         self._clear_rep_state()
@@ -431,6 +487,8 @@ class SquatAnalyzer:
         self._minimum_knee_angle = None
         self._minimum_hip_angle = None
         self._maximum_depth = None
+        self._minimum_symmetry_score = None
+        self._maximum_torso_lean = None
 
     def _require_rep_start(self) -> int:
         if self._rep_started_at_ms is None:

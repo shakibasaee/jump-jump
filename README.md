@@ -67,13 +67,15 @@ uv run fitness-coach-api
 
 Default URLs:
 
+- Live workout interface: `http://127.0.0.1:8000/`
 - API documentation: `http://127.0.0.1:8000/docs`
 - Readiness: `http://127.0.0.1:8000/health/ready`
 - Operational metrics: `http://127.0.0.1:8000/internal/metrics`
 
-The API currently receives canonical pose landmarks. Camera capture and image
-upload are intentionally separate adapters rather than hidden inside HTTP
-handlers.
+The live workout interface performs MediaPipe pose detection in the browser and
+sends canonical pose landmarks to the API. Camera frames remain in the browser
+and are not retained by the default application. The first model load requires
+internet access; subsequent caching depends on the browser.
 
 ## Quality gates
 

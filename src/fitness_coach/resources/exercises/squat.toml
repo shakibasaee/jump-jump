@@ -14,7 +14,7 @@ required_landmarks = [
 ]
 initial_phase = "standing"
 tags = ["strength", "lower_body"]
-parameters = { minimum_visibility = 0.6, minimum_presence = 0.6, lost_after_ms = 500, standing_knee_angle = 160.0, eccentric_knee_angle = 155.0, bottom_knee_angle = 100.0, ascent_delta = 5.0, minimum_rep_duration_ms = 500 }
+parameters = { minimum_visibility = 0.6, minimum_presence = 0.6, lost_after_ms = 500, standing_knee_angle = 160.0, eccentric_knee_angle = 155.0, bottom_knee_angle = 100.0, ascent_delta = 5.0, minimum_rep_duration_ms = 500, score_good_rom = 50.0, score_mid_rom = 35.0, score_good_symmetry = 90.0, score_mid_symmetry = 80.0, score_good_torso_lean = 30.0, score_mid_torso_lean = 40.0 }
 
 [[phases]]
 phase_id = "standing"

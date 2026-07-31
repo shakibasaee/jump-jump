@@ -40,8 +40,10 @@ def test_complete_squat_tracks_phases_and_rep_metrics(squat_spec: ExerciseSpec) 
     assert isinstance(event, RepEvent)
     assert event.repetition_index == 1
     assert event.duration_ms == 600
+    assert event.score == 3
     assert metric(completed.metrics, "knee_rom") == pytest.approx(55)
     assert metric(completed.metrics, "hip_rom") == pytest.approx(55)
+    assert metric(completed.metrics, "rep_score") == 3
     assert metric(completed.metrics, "repetition_count") == 1
     assert metric(completed.metrics, "cadence") == pytest.approx(60000 / 700)
 
@@ -67,6 +69,44 @@ def test_live_technique_metrics_include_depth_lean_and_symmetry(
     assert metric(result.metrics, "torso_lean") == pytest.approx(20)
     assert metric(result.metrics, "knee_symmetry_score") == pytest.approx(80)
     assert metric(result.metrics, "squat_depth") == pytest.approx(0, abs=1e-12)
+
+
+@pytest.mark.parametrize(("torso_lean", "expected_score"), [(35, 2), (45, 1)])
+def test_squat_rep_score_reflects_form_quality(
+    squat_spec: ExerciseSpec, torso_lean: float, expected_score: int
+) -> None:
+    analyzer = SquatAnalyzer(squat_spec, config())
+    analyzer.process(squat_pose(0, knee_angle=170, torso_lean=torso_lean))
+    analyzer.process(
+        squat_pose(
+            100,
+            knee_angle=150,
+            right_knee_angle=140,
+            torso_lean=torso_lean,
+        )
+    )
+    analyzer.process(
+        squat_pose(
+            200,
+            knee_angle=95,
+            right_knee_angle=80,
+            torso_lean=torso_lean,
+        )
+    )
+    analyzer.process(
+        squat_pose(
+            300,
+            knee_angle=110,
+            right_knee_angle=95,
+            torso_lean=torso_lean,
+        )
+    )
+    completed = analyzer.process(squat_pose(700, knee_angle=165, torso_lean=torso_lean))
+
+    event = completed.events[0]
+    assert isinstance(event, RepEvent)
+    assert event.score == expected_score
+    assert metric(completed.metrics, "rep_score") == expected_score
 
 
 def test_partial_squat_is_cancelled_without_count(squat_spec: ExerciseSpec) -> None:

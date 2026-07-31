@@ -1,9 +1,11 @@
 """FastAPI routes that adapt HTTP requests to application use cases."""
 
+from pathlib import Path
 from typing import Annotated, cast
 
 from fastapi import Depends, FastAPI, Request, Response, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from fitness_coach import __version__
@@ -40,6 +42,8 @@ from fitness_coach.sessions import (
     SessionError,
     SessionNotFoundError,
 )
+
+WEB_DIRECTORY = Path(__file__).resolve().parent.parent / "web"
 
 
 def _service(request: Request) -> FitnessCoachService:
@@ -81,6 +85,7 @@ def create_app(container: ApplicationContainer | None = None) -> FastAPI:
     app.state.service = resolved.service
     app.state.settings = resolved.settings
     app.state.metrics = OperationalMetrics()
+    app.mount("/assets", StaticFiles(directory=WEB_DIRECTORY), name="web-assets")
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=list(resolved.settings.allowed_hosts)
     )
@@ -108,6 +113,14 @@ def create_app(container: ApplicationContainer | None = None) -> FastAPI:
         InvalidFrameError,
     ):
         app.add_exception_handler(conflict_type, _conflict_handler)
+
+    @app.get("/", include_in_schema=False)
+    def workout_home() -> FileResponse:
+        return FileResponse(WEB_DIRECTORY / "index.html")
+
+    @app.get("/favicon.ico", include_in_schema=False, status_code=204)
+    def favicon() -> Response:
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     @app.get("/health/live", response_model=HealthResponse, tags=["health"])
     def live() -> HealthResponse:

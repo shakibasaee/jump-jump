@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A private, camera-powered workout coach for squats and vertical jumps."
+    />
+    <title>Jump Jump · Live movement coach</title>
+    <link rel="stylesheet" href="/assets/app.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to workout</a>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Jump Jump home">
+        <span class="brand-mark" aria-hidden="true">JJ</span>
+        <span>Jump Jump</span>
+      </a>
+      <div class="header-actions">
+        <span class="privacy-note"><span class="pulse-dot"></span>Video stays on this device</span>
+        <button class="icon-button" id="theme-button" aria-label="Switch color theme" title="Switch color theme">◐</button>
+        <button class="icon-button" id="settings-button" aria-label="Open workout settings" title="Workout settings">⚙</button>
+        <a class="docs-link" href="/docs">API docs</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="setup-view" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">Your form. Your pace. Clear feedback.</p>
+          <h1 id="hero-title">Train with a coach<br />that watches the movement.</h1>
+          <p class="hero-lede">
+            Choose a movement, learn the pattern, then turn on your camera for
+            live rep counting and form cues.
+          </p>
+          <div class="setup-steps" aria-label="Workout setup steps">
+            <span class="step active"><b>1</b> Choose</span>
+            <span class="step"><b>2</b> Position</span>
+            <span class="step"><b>3</b> Move</span>
+          </div>
+        </div>
+
+        <div class="exercise-picker" aria-labelledby="choose-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Step one</p>
+              <h2 id="choose-title">Choose your movement</h2>
+            </div>
+            <span class="exercise-count">2 movements</span>
+          </div>
+
+          <div class="exercise-grid" role="radiogroup" aria-label="Exercise">
+            <button class="exercise-card selected" data-exercise="squat" role="radio" aria-checked="true">
+              <span class="card-topline"><span class="exercise-number">01</span><span class="pill">Strength</span></span>
+              <span class="mini-motion squat-motion" aria-hidden="true">
+                <i class="head"></i><i class="torso"></i><i class="arm a1"></i><i class="arm a2"></i><i class="leg l1"></i><i class="leg l2"></i>
+              </span>
+              <strong>Squat</strong>
+              <small>Depth, symmetry and torso control</small>
+            </button>
+
+            <button class="exercise-card" data-exercise="vertical_jump" role="radio" aria-checked="false">
+              <span class="card-topline"><span class="exercise-number">02</span><span class="pill">Power</span></span>
+              <span class="mini-motion jump-motion" aria-hidden="true">
+                <i class="head"></i><i class="torso"></i><i class="arm a1"></i><i class="arm a2"></i><i class="leg l1"></i><i class="leg l2"></i>
+              </span>
+              <strong>Vertical jump</strong>
+              <small>Takeoff, landing and jump score</small>
+            </button>
+          </div>
+
+          <div class="preflight">
+            <div><span aria-hidden="true">◉</span><p><strong>Give yourself room</strong><small>Keep your full body visible, including your feet.</small></p></div>
+            <div><span aria-hidden="true">◐</span><p><strong>Use a side or 45° view</strong><small>Place the camera around hip height.</small></p></div>
+          </div>
+
+          <button class="primary-button" id="prepare-button">
+            <span>Prepare camera</span><span aria-hidden="true">→</span>
+          </button>
+          <p class="consent-copy">Your browser will ask for camera permission. Frames are analyzed locally and are not saved by this app.</p>
+        </div>
+      </section>
+
+      <section class="studio hidden" id="studio-view" aria-labelledby="studio-title">
+        <div class="studio-main">
+          <div class="studio-bar">
+            <div>
+              <button class="back-button" id="back-button" aria-label="Return to exercise selection">←</button>
+              <div><p class="eyebrow" id="studio-mode">Live workout</p><h1 id="studio-title">Squat</h1></div>
+            </div>
+            <div class="live-status" id="live-status"><span></span>Camera setup</div>
+          </div>
+
+          <div class="camera-stage" id="camera-stage">
+            <video id="camera" playsinline muted></video>
+            <canvas id="pose-canvas" aria-hidden="true"></canvas>
+            <div class="camera-shade"></div>
+            <div class="camera-message" id="camera-message" role="status" aria-live="polite">
+              <div class="loader" aria-hidden="true"></div>
+              <strong>Preparing your movement coach</strong>
+              <span>Loading private, on-device pose detection…</span>
+            </div>
+            <div class="frame-guide" id="frame-guide" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+            <div class="camera-rep-badge hidden" id="camera-rep-badge" aria-live="polite">
+              <span>Repetitions</span>
+              <strong id="camera-rep-count">0</strong>
+              <em id="rep-rating">Ready</em>
+            </div>
+            <div class="camera-hud">
+              <span id="pose-confidence">Finding your full body</span>
+              <span id="elapsed-time">00:00</span>
+            </div>
+            <div class="rep-celebration hidden" id="rep-celebration" aria-live="assertive">
+              <strong id="celebration-score">3</strong>
+              <span id="celebration-copy">Strong rep</span>
+            </div>
+          </div>
+
+          <div class="studio-actions">
+            <button class="secondary-button" id="demo-toggle" aria-expanded="true">Hide demo</button>
+            <button class="primary-button compact" id="start-button" disabled>Stand in frame</button>
+            <button class="secondary-button hidden" id="pause-button">Pause</button>
+            <button class="secondary-button hidden" id="reset-button">Reset</button>
+            <button class="danger-button hidden" id="finish-button">Finish workout</button>
+          </div>
+        </div>
+
+        <aside class="coach-panel">
+          <section class="demo-panel" id="demo-panel" aria-labelledby="demo-title">
+            <div class="panel-heading"><div><p class="eyebrow">Move like this</p><h2 id="demo-title">Squat pattern</h2></div><span class="loop-label">Loop</span></div>
+            <div class="movement-demo" id="movement-demo" aria-label="Animated squat demonstration">
+              <img class="exercise-media hidden" id="exercise-media" alt="" referrerpolicy="no-referrer" />
+              <div class="floor-line"></div>
+              <div class="demo-person squat-person" aria-hidden="true">
+                <i class="head"></i><i class="torso"></i><i class="upper-arm left"></i><i class="upper-arm right"></i><i class="thigh left"></i><i class="thigh right"></i><i class="shin left"></i><i class="shin right"></i>
+              </div>
+              <span class="motion-caption" id="motion-caption">Hips back · Chest tall</span>
+            </div>
+            <div class="cue-list" id="cue-list">
+              <p><span>01</span>Keep your whole foot grounded</p>
+              <p><span>02</span>Track knees in line with toes</p>
+              <p><span>03</span>Move at a controlled pace</p>
+            </div>
+          </section>
+
+          <section class="live-panel hidden" id="live-panel" aria-labelledby="live-title">
+            <div class="panel-heading"><div><p class="eyebrow">Right now</p><h2 id="live-title">Live analysis</h2></div><button class="sound-toggle" id="sound-toggle" aria-pressed="true">Sound on</button></div>
+            <div class="rep-display"><strong id="rep-count">0</strong><span>repetitions</span></div>
+            <div class="progress-block">
+              <div><span>Session progress</span><strong id="progress-copy">0 / 10 reps</strong></div>
+              <div class="progress-track"><span id="progress-fill"></span></div>
+            </div>
+            <div class="phase-row"><span>Movement phase</span><strong id="phase-value">Getting ready</strong></div>
+            <div class="feedback-card" id="feedback-card" role="status" aria-live="polite">
+              <span class="feedback-icon">✓</span>
+              <div><strong id="feedback-title">You’re in frame</strong><p id="feedback-copy">Begin when you feel ready.</p></div>
+            </div>
+            <div class="metric-grid" id="metric-grid">
+              <div><span>Form score</span><strong id="form-score">—</strong></div>
+              <div><span>Est. energy</span><strong id="calories-value">—</strong></div>
+              <div><span>Camera FPS</span><strong id="fps-value">—</strong></div>
+              <div><span>Set time</span><strong id="metric-time">00:00</strong></div>
+            </div>
+            <div class="rep-log">
+              <div class="rep-log-heading"><strong>Rep feedback</strong><span>Experimental · 1–3</span></div>
+              <div class="rep-list" id="rep-list"><p>Complete your first repetition to see a rating.</p></div>
+            </div>
+          </section>
+        </aside>
+      </section>
+
+      <section class="summary hidden" id="summary-view" aria-labelledby="summary-title">
+        <p class="eyebrow">Workout complete</p>
+        <h1 id="summary-title">Nice work.</h1>
+        <p id="summary-subtitle">Your movement summary is ready.</p>
+        <div class="summary-card">
+          <div><strong id="summary-reps">0</strong><span>Repetitions</span></div>
+          <div><strong id="summary-duration">00:00</strong><span>Duration</span></div>
+          <div><strong id="summary-sets">0</strong><span>Sets</span></div>
+          <div><strong id="summary-score">—</strong><span>Average quality</span></div>
+        </div>
+        <div class="summary-grades">
+          <div class="summary-grade-heading">
+            <div><span>Movement-quality rating</span><strong id="summary-grade">—</strong></div>
+            <p id="summary-grade-copy">Complete a repetition to receive an experimental rating.</p>
+          </div>
+          <div class="summary-rep-list" id="summary-rep-list"></div>
+        </div>
+        <div class="summary-note"><strong>Keep perspective</strong><p>This feedback is an image-plane estimate, not medical or injury-prevention advice. Stop if you feel pain or dizziness.</p></div>
+        <button class="primary-button compact" id="again-button">Start another workout</button>
+      </section>
+    </main>
+
+    <div class="drawer-backdrop hidden" id="drawer-backdrop"></div>
+    <aside class="settings-drawer" id="settings-drawer" aria-labelledby="settings-title" aria-hidden="true">
+      <div class="drawer-heading">
+        <div><p class="eyebrow">Make it yours</p><h2 id="settings-title">Workout settings</h2></div>
+        <button class="icon-button" id="settings-close" aria-label="Close workout settings">×</button>
+      </div>
+      <div class="settings-group">
+        <label for="camera-select">Camera</label>
+        <select id="camera-select"><option value="">Default camera</option></select>
+        <small>Changing the camera restarts the preview.</small>
+      </div>
+      <div class="settings-row">
+        <div class="settings-group">
+          <label for="difficulty-select">Session level</label>
+          <select id="difficulty-select">
+            <option value="beginner">Beginner</option>
+            <option value="standard" selected>Standard</option>
+            <option value="challenge">Challenge</option>
+          </select>
+        </div>
+        <div class="settings-group">
+          <label for="target-input">Target reps</label>
+          <input id="target-input" type="number" min="1" max="100" value="10" inputmode="numeric" />
+        </div>
+      </div>
+      <div class="settings-group">
+        <label for="weight-input">Body weight <span>optional</span></label>
+        <div class="input-suffix"><input id="weight-input" type="number" min="25" max="300" step="0.5" inputmode="decimal" placeholder="For energy estimate" /><span>kg</span></div>
+        <small>Stored only in this browser. Energy is a rough estimate, not a measurement.</small>
+      </div>
+      <div class="toggle-row"><div><strong>Mirror camera</strong><small>Match the view to a familiar selfie camera.</small></div><button class="switch active" id="mirror-switch" role="switch" aria-checked="true"><span></span></button></div>
+      <div class="toggle-row"><div><strong>Voice cues</strong><small>Read important feedback and rep counts aloud.</small></div><button class="switch active" id="voice-switch" role="switch" aria-checked="true"><span></span></button></div>
+      <div class="toggle-row"><div><strong>Reduce motion</strong><small>Pause decorative movement animations.</small></div><button class="switch" id="motion-switch" role="switch" aria-checked="false"><span></span></button></div>
+      <div class="drawer-note"><strong>Privacy by design</strong><p>Camera frames are processed in your browser. Only pose coordinates are sent to the local analysis API, and raw video is not stored.</p></div>
+    </aside>
+
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <footer><span>Jump Jump · Experimental movement analysis</span><span>Not a clinical device</span></footer>
+    <script type="module" src="/assets/app.js"></script>
+  </body>
+</html>

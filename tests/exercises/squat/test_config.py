@@ -16,6 +16,9 @@ from fitness_coach.exercises.squat import SquatAnalyzer, SquatConfig
         ({"standing_knee_angle": 0}, "standing_knee_angle"),
         ({"bottom_knee_angle": 160}, "knee thresholds"),
         ({"ascent_delta": 100}, "ascent_delta"),
+        ({"score_mid_rom": 60}, "ROM thresholds"),
+        ({"score_mid_symmetry": 95}, "symmetry thresholds"),
+        ({"score_good_torso_lean": 45}, "torso thresholds"),
     ],
 )
 def test_config_rejects_invalid_values(
@@ -32,6 +35,8 @@ def test_config_is_derived_from_spec(squat_spec: ExerciseSpec) -> None:
     assert config.eccentric_knee_angle == 155
     assert config.bottom_knee_angle == 100
     assert config.minimum_rep_duration_ms == 500
+    assert config.score_good_rom == 50
+    assert config.score_good_symmetry == 90
 
 
 def test_analyzer_requires_matching_id_and_phases(squat_spec: ExerciseSpec) -> None:

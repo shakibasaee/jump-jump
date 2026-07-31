@@ -36,6 +36,24 @@ def test_health_catalog_and_openapi(client: TestClient) -> None:
     assert "/v1/sessions/{session_id}/frames" in schema.json()["paths"]
 
 
+def test_workout_home_and_assets_are_served(client: TestClient) -> None:
+    home = client.get("/")
+    stylesheet = client.get("/assets/app.css")
+    application = client.get("/assets/app.js")
+    favicon = client.get("/favicon.ico")
+
+    assert home.status_code == 200
+    assert "Jump Jump · Live movement coach" in home.text
+    assert 'id="camera"' in home.text
+    assert 'id="pause-button"' in home.text
+    assert stylesheet.status_code == 200
+    assert "--accent:" in stylesheet.text
+    assert application.status_code == 200
+    assert "class WorkoutApp" in application.text
+    assert favicon.status_code == 204
+    assert not favicon.content
+
+
 def test_operational_headers_metrics_and_payload_limit(client: TestClient) -> None:
     response = client.get("/health/live", headers={"X-Request-ID": "trace-123"})
     assert response.headers["X-Request-ID"] == "trace-123"
