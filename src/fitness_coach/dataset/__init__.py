@@ -2,8 +2,9 @@
 
 from fitness_coach.dataset.schema import (
     DatasetManifest,
+    DataUseGrant,
     SplitManifest,
     TrialAnnotation,
 )
 
-__all__ = ["DatasetManifest", "SplitManifest", "TrialAnnotation"]
+__all__ = ["DataUseGrant", "DatasetManifest", "SplitManifest", "TrialAnnotation"]

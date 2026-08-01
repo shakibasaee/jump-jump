@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from fitness_coach.dataset.schema import (
+    EXERCISE_FORM_ERRORS,
+    EXERCISE_PHASES,
     DatasetManifest,
     DatasetSplit,
     SplitAssignment,
@@ -60,15 +62,35 @@ def validate_dataset(
             annotation = load_annotation(annotation_path)
             if annotation.trial_id != trial.trial_id:
                 issues.append(f"annotation trial mismatch: {relative}")
-            spans = [
-                item.span
-                for item in (
-                    *annotation.reps,
-                    *annotation.phases,
-                    *annotation.form_errors,
-                    *annotation.occlusions,
+            exercise_id = trial.protocol.exercise_id
+            invalid_phases = sorted(
+                {
+                    item.phase_id
+                    for item in annotation.phases
+                    if item.phase_id not in EXERCISE_PHASES[exercise_id]
+                }
+            )
+            invalid_errors = sorted(
+                {
+                    item.label
+                    for item in annotation.form_errors
+                    if item.label not in EXERCISE_FORM_ERRORS[exercise_id]
+                }
+            )
+            if invalid_phases:
+                issues.append(
+                    f"invalid {exercise_id} phase labels in {relative}: "
+                    + ", ".join(invalid_phases)
                 )
-            ]
+            if invalid_errors:
+                issues.append(
+                    f"invalid {exercise_id} form labels in {relative}: "
+                    + ", ".join(invalid_errors)
+                )
+            spans = [item.span for item in annotation.reps]
+            spans.extend(item.span for item in annotation.phases)
+            spans.extend(item.span for item in annotation.form_errors)
+            spans.extend(item.span for item in annotation.occlusions)
             if any(span.end_ms > trial.duration_ms for span in spans):
                 issues.append(f"annotation exceeds trial duration: {relative}")
     return manifest, tuple(issues)
@@ -84,12 +106,16 @@ def generate_subject_disjoint_splits(
     stable keyed hash. At least four participants are required.
     """
 
-    participant_ids = [item.participant_id for item in manifest.participants]
-    if len(participant_ids) < 4:
-        raise ValueError("at least four participants are required for four splits")
     session_participant = {
         session.session_id: session.participant_id for session in manifest.sessions
     }
+    participant_ids = sorted(
+        {session_participant[trial.session_id] for trial in manifest.trials}
+    )
+    if len(participant_ids) < 4:
+        raise ValueError(
+            "at least four recorded participants are required for four splits"
+        )
     difficult_candidates = {
         session_participant[trial.session_id]
         for trial in manifest.trials

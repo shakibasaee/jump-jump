@@ -2,7 +2,7 @@
 
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from types import MappingProxyType
 
@@ -48,7 +48,7 @@ class MetricValue:
     timestamp_ms: int | None = None
     side: BodySide | None = None
     confidence: float = 1.0
-    tags: Mapping[str, str] = MappingProxyType({})
+    tags: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         require_non_empty(self.name, "name")

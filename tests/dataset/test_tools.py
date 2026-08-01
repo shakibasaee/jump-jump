@@ -6,7 +6,11 @@ from pathlib import Path
 import pytest
 
 from fitness_coach.dataset.cli import main
-from fitness_coach.dataset.schema import DatasetSplit
+from fitness_coach.dataset.schema import (
+    EXERCISE_FORM_ERRORS,
+    EXERCISE_PHASES,
+    DatasetSplit,
+)
 from fitness_coach.dataset.tools import (
     canonical_sha256,
     form_label_agreement,
@@ -43,14 +47,31 @@ def test_dataset_validation_checks_annotation_trial_and_duration(
     data["trials"][0]["annotation_paths"] = ["wrong.json", "missing.json"]
     wrong = json.loads(ANNOTATIONS[0].read_text(encoding="utf-8"))
     wrong["trial_id"] = "trial999"
+    wrong["phases"][0]["phase_id"] = "descent"
+    wrong["form_errors"][0]["label"] = "hip_sag"
     (tmp_path / "wrong.json").write_text(json.dumps(wrong), encoding="utf-8")
     local_manifest = tmp_path / "manifest.json"
     local_manifest.write_text(json.dumps(data), encoding="utf-8")
 
     _, issues = validate_dataset(local_manifest, require_files=False)
     assert "annotation trial mismatch: wrong.json" in issues
+    assert "invalid squat phase labels in wrong.json: descent" in issues
+    assert "invalid squat form labels in wrong.json: hip_sag" in issues
     assert "annotation exceeds trial duration: wrong.json" in issues
     assert "missing annotation: missing.json" in issues
+
+
+def test_cvat_vocabulary_matches_validated_labels() -> None:
+    vocabulary = json.loads(
+        (ROOT / "dataset" / "cvat" / "labels-v1.json").read_text(encoding="utf-8")
+    )
+    assert {
+        exercise: set(labels) for exercise, labels in vocabulary["phase_values"].items()
+    } == {exercise: set(labels) for exercise, labels in EXERCISE_PHASES.items()}
+    assert {
+        exercise: set(labels)
+        for exercise, labels in vocabulary["form_error_values"].items()
+    } == {exercise: set(labels) for exercise, labels in EXERCISE_FORM_ERRORS.items()}
 
 
 def test_subject_splits_are_deterministic_disjoint_and_difficult() -> None:
@@ -123,6 +144,7 @@ def test_cli_validate_schema_split_and_agreement(
     assert main(["schema", "--output-directory", str(schemas)]) == 0
     assert (schemas / "dataset-manifest.schema.json").is_file()
     assert (schemas / "trial-annotation.schema.json").is_file()
+    assert (schemas / "split-manifest.schema.json").is_file()
     assert main(["split", str(MANIFEST), "--output", str(split)]) == 0
     assert len(json.loads(split.read_text(encoding="utf-8"))["assignments"]) == 4
     with pytest.raises(FileExistsError, match="already exists"):

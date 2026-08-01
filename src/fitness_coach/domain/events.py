@@ -1,7 +1,7 @@
 """Events emitted by exercise analyzers and coaching rules."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from types import MappingProxyType
 
@@ -60,7 +60,7 @@ class FeedbackEvent:
     message: str
     severity: FeedbackSeverity
     timestamp_ms: int
-    context: Mapping[str, float] = MappingProxyType({})
+    context: Mapping[str, float] = field(default_factory=dict)
     confidence: float = 1.0
 
     def __post_init__(self) -> None:

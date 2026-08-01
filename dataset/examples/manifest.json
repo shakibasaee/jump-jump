@@ -5,10 +5,10 @@
   "created_at": "2026-08-01T00:00:00Z",
   "protocol_document": "../../docs/phase-1-baseline.md",
   "participants": [
-    {"participant_id": "p001", "consent_status": "consented", "consented_at": "2026-08-01T00:00:00Z", "age_band": "25_34"},
-    {"participant_id": "p002", "consent_status": "consented", "consented_at": "2026-08-01T00:00:00Z", "age_band": "35_44"},
-    {"participant_id": "p003", "consent_status": "consented", "consented_at": "2026-08-01T00:00:00Z", "age_band": "18_24"},
-    {"participant_id": "p004", "consent_status": "consented", "consented_at": "2026-08-01T00:00:00Z", "age_band": "45_54"}
+    {"participant_id": "p001", "consent_status": "consented", "consented_at": "2026-08-01T00:00:00Z", "consent_form_version": "1.0.0", "data_use_grants": ["internal_analysis"], "age_band": "25_34"},
+    {"participant_id": "p002", "consent_status": "consented", "consented_at": "2026-08-01T00:00:00Z", "consent_form_version": "1.0.0", "data_use_grants": ["internal_analysis"], "age_band": "35_44"},
+    {"participant_id": "p003", "consent_status": "consented", "consented_at": "2026-08-01T00:00:00Z", "consent_form_version": "1.0.0", "data_use_grants": ["internal_analysis"], "age_band": "18_24"},
+    {"participant_id": "p004", "consent_status": "consented", "consented_at": "2026-08-01T00:00:00Z", "consent_form_version": "1.0.0", "data_use_grants": ["internal_analysis"], "age_band": "45_54"}
   ],
   "sessions": [
     {

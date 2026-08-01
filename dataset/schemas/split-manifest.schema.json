@@ -1,0 +1,82 @@
+{
+  "$defs": {
+    "DatasetSplit": {
+      "enum": [
+        "train",
+        "validation",
+        "frozen_test",
+        "difficult_test"
+      ],
+      "title": "DatasetSplit",
+      "type": "string"
+    },
+    "SplitAssignment": {
+      "additionalProperties": false,
+      "properties": {
+        "participant_id": {
+          "pattern": "^[a-z][a-z0-9_-]{2,63}$",
+          "title": "Participant Id",
+          "type": "string"
+        },
+        "split": {
+          "$ref": "#/$defs/DatasetSplit"
+        }
+      },
+      "required": [
+        "participant_id",
+        "split"
+      ],
+      "title": "SplitAssignment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "assignments": {
+      "items": {
+        "$ref": "#/$defs/SplitAssignment"
+      },
+      "title": "Assignments",
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "dataset_name": {
+      "title": "Dataset Name",
+      "type": "string"
+    },
+    "dataset_version": {
+      "title": "Dataset Version",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "seed": {
+      "minLength": 1,
+      "title": "Seed",
+      "type": "string"
+    },
+    "source_manifest_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Source Manifest Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "dataset_name",
+    "dataset_version",
+    "source_manifest_sha256",
+    "seed",
+    "created_at",
+    "assignments"
+  ],
+  "title": "SplitManifest",
+  "type": "object"
+}

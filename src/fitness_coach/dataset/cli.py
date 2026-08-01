@@ -7,7 +7,7 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
-from fitness_coach.dataset.schema import DatasetManifest, TrialAnnotation
+from fitness_coach.dataset.schema import DatasetManifest, SplitManifest, TrialAnnotation
 from fitness_coach.dataset.tools import (
     form_label_agreement,
     generate_subject_disjoint_splits,
@@ -86,6 +86,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     _write_json(
         output / "trial-annotation.schema.json", TrialAnnotation.model_json_schema()
+    )
+    _write_json(
+        output / "split-manifest.schema.json", SplitManifest.model_json_schema()
     )
     return 0
 

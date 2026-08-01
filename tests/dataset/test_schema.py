@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import cast
 
 import pytest
 from pydantic import ValidationError
@@ -19,12 +20,20 @@ EXAMPLE = ROOT / "dataset" / "examples"
 
 
 def manifest_data() -> dict[str, object]:
-    return json.loads((EXAMPLE / "manifest.json").read_text(encoding="utf-8"))
+    return cast(
+        dict[str, object],
+        json.loads((EXAMPLE / "manifest.json").read_text(encoding="utf-8")),
+    )
 
 
 def annotation_data() -> dict[str, object]:
-    return json.loads(
-        (EXAMPLE / "annotations" / "trial001-rater-a.json").read_text(encoding="utf-8")
+    return cast(
+        dict[str, object],
+        json.loads(
+            (EXAMPLE / "annotations" / "trial001-rater-a.json").read_text(
+                encoding="utf-8"
+            )
+        ),
     )
 
 
@@ -56,6 +65,7 @@ def test_time_span_and_dataset_paths_are_strict() -> None:
         ("unknown_participant", "unknown participant"),
         ("unknown_session", "unknown session"),
         ("withdrawn", "withdrawn participants cannot have trials"),
+        ("no_grant", "internal-analysis consent grant"),
     ],
 )
 def test_manifest_rejects_invalid_references(mutation: str, message: str) -> None:
@@ -72,10 +82,22 @@ def test_manifest_rejects_invalid_references(mutation: str, message: str) -> Non
         sessions[0]["participant_id"] = "p999"
     elif mutation == "unknown_session":
         trials[0]["session_id"] = "session999"
+    elif mutation == "no_grant":
+        participants[0]["data_use_grants"] = []
     else:
         participants[0]["consent_status"] = "withdrawn"
 
     with pytest.raises(ValidationError, match=message):
+        DatasetManifest.model_validate(data)
+
+
+def test_participant_grants_must_be_unique() -> None:
+    data = manifest_data()
+    participants = data["participants"]
+    assert isinstance(participants, list)
+    participants[0]["data_use_grants"] = ["internal_analysis", "internal_analysis"]
+
+    with pytest.raises(ValidationError, match="grants must be unique"):
         DatasetManifest.model_validate(data)
 
 
@@ -85,7 +107,10 @@ def test_manifest_rejects_invalid_references(mutation: str, message: str) -> Non
         ("duplicate_rep", "rep indexes must be unique"),
         ("valid_reason", "valid trials cannot have validity reasons"),
         ("missing_reason", "need validity reasons"),
+        ("abstained_labels", "cannot contain movement labels"),
         ("unknown_rep", "references an unknown rep"),
+        ("overlap", "rep boundaries cannot overlap"),
+        ("outside_rep", "remain inside their rep boundary"),
     ],
 )
 def test_annotation_rejects_inconsistent_state(mutation: str, message: str) -> None:
@@ -96,6 +121,13 @@ def test_annotation_rejects_inconsistent_state(mutation: str, message: str) -> N
         data["validity_reasons"] = ["occlusion"]
     elif mutation == "missing_reason":
         data["trial_validity"] = "abstain"
+    elif mutation == "abstained_labels":
+        data["trial_validity"] = "abstain"
+        data["validity_reasons"] = ["occlusion"]
+    elif mutation == "overlap":
+        data["reps"][1]["span"]["start_ms"] = 2000  # type: ignore[index]
+    elif mutation == "outside_rep":
+        data["phases"][0]["span"]["start_ms"] = 400  # type: ignore[index]
     else:
         data["phases"][0]["rep_index"] = 99  # type: ignore[index]
 

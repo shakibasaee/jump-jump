@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "canonical_name": "replace_me",
+      "source_url": "https://example.invalid/dataset",
+      "accessed_at": "2026-08-01T00:00:00Z",
+      "release_or_version": "replace_me",
+      "license_or_terms_url": "https://example.invalid/terms",
+      "terms_snapshot_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "review_owner": "replace_me",
+      "permitted_purpose": "replace_me",
+      "commercial_use_permitted": false,
+      "redistribution_permitted": false,
+      "derivatives_permitted": false,
+      "upstream_split_policy": "preserve official split",
+      "local_namespace": "external_replace_me",
+      "file_inventory_path": "private/source-inventory.json",
+      "transformations": [],
+      "label_mapping_document": null,
+      "expiry_or_deletion_requirement": null
+    }
+  ]
+}
