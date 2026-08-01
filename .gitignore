@@ -30,3 +30,11 @@ models/
 dataset/raw/
 dataset/private/
 dataset/exports/
+
+# Phase 4 heavyweight/restricted benchmark artifacts
+benchmarks/phase4/runs/
+benchmarks/phase4/reports/
+
+# Phase 5 restricted/generated learning artifacts
+benchmarks/phase5/runs/
+artifacts/ml/

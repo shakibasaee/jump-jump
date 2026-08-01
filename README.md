@@ -59,6 +59,12 @@ Include MediaPipe when needed:
 uv sync --all-groups --extra mediapipe
 ```
 
+Include offline model-training dependencies when working on Phase 5:
+
+```powershell
+uv sync --all-groups --extra ml
+```
+
 ## Run the API
 
 ```powershell
@@ -111,6 +117,10 @@ versioned package resources and can be replaced with an external directory via
 - [Phase 1 baseline and evaluation protocol](docs/phase-1-baseline.md)
 - [Phase 2 probabilistic analysis foundation](docs/phase-2-foundation.md)
 - [Phase 3 dataset foundation](docs/phase-3-dataset-foundation.md)
+- [Phase 4 pose-pipeline validation](docs/phase-4-pipeline-validation.md)
+- [Phase 4 baseline report](docs/baselines/phase-4-pose-pipeline-baseline.md)
+- [Phase 5 first ML models](docs/phase-5-first-ml-models.md)
+- [Phase 5 baseline report](docs/baselines/phase-5-ml-baseline.md)
 - [Historical implementation diary](docs/archive/README.md)
 
 ## Important limitations

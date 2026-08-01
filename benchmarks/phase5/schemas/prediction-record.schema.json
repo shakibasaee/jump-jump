@@ -1,0 +1,105 @@
+{
+  "$defs": {
+    "DatasetSplit": {
+      "enum": [
+        "train",
+        "validation",
+        "frozen_test",
+        "difficult_test"
+      ],
+      "title": "DatasetSplit",
+      "type": "string"
+    },
+    "LearningTask": {
+      "enum": [
+        "exercise_recognition",
+        "phase_classification",
+        "rep_boundary_detection",
+        "invalid_trial_detection",
+        "form_error"
+      ],
+      "title": "LearningTask",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "abstained": {
+      "title": "Abstained",
+      "type": "boolean"
+    },
+    "abstention_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Abstention Reason"
+    },
+    "confidence": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "predicted_label": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Predicted Label"
+    },
+    "probabilities": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Probabilities",
+      "type": "object"
+    },
+    "source": {
+      "enum": [
+        "learned",
+        "heuristic",
+        "heuristic_fallback"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "split": {
+      "$ref": "#/$defs/DatasetSplit"
+    },
+    "task": {
+      "$ref": "#/$defs/LearningTask"
+    },
+    "trial_id": {
+      "pattern": "^[a-z][a-z0-9_-]{2,63}$",
+      "title": "Trial Id",
+      "type": "string"
+    },
+    "true_label": {
+      "title": "True Label",
+      "type": "string"
+    }
+  },
+  "required": [
+    "trial_id",
+    "split",
+    "task",
+    "true_label",
+    "probabilities",
+    "confidence",
+    "abstained",
+    "source"
+  ],
+  "title": "PredictionRecord",
+  "type": "object"
+}

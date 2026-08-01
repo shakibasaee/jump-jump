@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "status": "not_evaluated",
+  "models": [
+    {"family": "gradient_boosted", "input": "temporal_feature_summary", "causal": true, "adapter": "local", "status": "implemented_not_trained"},
+    {"family": "temporal_convolution", "input": "feature_sequence", "causal": true, "adapter": "local_pytorch", "status": "implemented_not_trained"},
+    {"family": "gru", "input": "feature_sequence", "causal": true, "adapter": "local_pytorch", "status": "implemented_not_trained"},
+    {"family": "lstm", "input": "feature_sequence", "causal": true, "adapter": "local_pytorch", "status": "implemented_not_trained"},
+    {"family": "causal_transformer", "input": "feature_sequence", "causal": true, "adapter": "local_pytorch", "status": "implemented_not_trained"},
+    {"family": "st_gcn", "input": "joint_and_bone_graph", "causal": false, "adapter": "mmaction2_or_official", "status": "planned"},
+    {"family": "ctr_gcn", "input": "joint_bone_and_motion_graph", "causal": false, "adapter": "mmaction2_or_official", "status": "planned"},
+    {"family": "pose_c3d", "input": "keypoint_heatmap_volume", "causal": false, "adapter": "mmaction2", "status": "planned"},
+    {"family": "motionbert", "input": "h36m_17_joint_sequence", "causal": false, "adapter": "official", "status": "planned"}
+  ]
+}

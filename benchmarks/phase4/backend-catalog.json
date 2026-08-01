@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "backends": [
+    {
+      "backend_id": "mediapipe_lite",
+      "family": "mediapipe",
+      "model": "MediaPipe Pose Landmarker Lite",
+      "runtime": "mediapipe 0.10.21 VIDEO mode",
+      "config_or_alias": null,
+      "checkpoint_sha256": "replace_after_provisioning",
+      "role": "current production-oriented baseline"
+    },
+    {
+      "backend_id": "rtmw_large",
+      "family": "rtmw",
+      "model": "RTMW-l 384x288",
+      "runtime": "MMPose 1.3.2",
+      "config_or_alias": "pin exact official RTMW-l config",
+      "checkpoint_sha256": "replace_after_provisioning",
+      "role": "real-time whole-body alternative"
+    },
+    {
+      "backend_id": "vitpose_huge",
+      "family": "offline_model",
+      "model": "ViTPose-H 256x192",
+      "runtime": "MMPose 1.3.2 plus compatible MMPreTrain",
+      "config_or_alias": "vitpose-h",
+      "checkpoint_sha256": "replace_after_provisioning",
+      "role": "accuracy-oriented offline comparator, never ground truth"
+    }
+  ]
+}

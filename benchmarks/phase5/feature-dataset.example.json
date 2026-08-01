@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "dataset_manifest_path": "../../dataset/manifest.json",
+  "split_manifest_path": "../../dataset/splits.json",
+  "pose_backend_id": "mediapipe_lite",
+  "confidence_threshold": 0.5,
+  "window_frames": 64,
+  "stride_frames": 16,
+  "require_adjudicated": true,
+  "sources": [
+    {
+      "trial_id": "trial001",
+      "trace_path": "../../dataset/derived/trial001.pose.json",
+      "annotation_path": "../../dataset/annotations/trial001.json"
+    }
+  ]
+}

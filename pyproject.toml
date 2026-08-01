@@ -31,12 +31,18 @@ dependencies = [
 
 [project.optional-dependencies]
 mediapipe = ["mediapipe==0.10.21"]
+ml = [
+    "scikit-learn>=1.6,<2",
+    "torch>=2.6,<3",
+]
 
 [project.scripts]
 fitness-coach = "fitness_coach.cli:main"
 fitness-coach-api = "fitness_coach.api.runner:main"
 fitness-coach-evaluate = "fitness_coach.evaluation.offline:main"
 fitness-coach-dataset = "fitness_coach.dataset.cli:main"
+fitness-coach-pose-benchmark = "fitness_coach.evaluation.pose_cli:main"
+fitness-coach-ml = "fitness_coach.ml.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/shakibasaee/jump-jump"
@@ -86,3 +92,11 @@ python_version = "3.11"
 strict = true
 files = ["src", "tests"]
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = "fitness_coach.ml.torch_models"
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+module = "sklearn.*"
+ignore_missing_imports = true

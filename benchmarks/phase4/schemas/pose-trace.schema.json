@@ -1,0 +1,269 @@
+{
+  "$defs": {
+    "BackendFamily": {
+      "enum": [
+        "mediapipe",
+        "rtmpose",
+        "rtmw",
+        "offline_model",
+        "human_reference",
+        "other"
+      ],
+      "title": "BackendFamily",
+      "type": "string"
+    },
+    "InferenceDevice": {
+      "description": "Execution device used by the pose estimator.",
+      "enum": [
+        "cpu",
+        "gpu",
+        "webgl",
+        "unknown"
+      ],
+      "title": "InferenceDevice",
+      "type": "string"
+    },
+    "LandmarkName": {
+      "description": "Canonical anatomical landmarks supported by the domain model.",
+      "enum": [
+        "nose",
+        "left_eye_inner",
+        "left_eye",
+        "left_eye_outer",
+        "right_eye_inner",
+        "right_eye",
+        "right_eye_outer",
+        "left_ear",
+        "right_ear",
+        "mouth_left",
+        "mouth_right",
+        "left_shoulder",
+        "right_shoulder",
+        "left_elbow",
+        "right_elbow",
+        "left_wrist",
+        "right_wrist",
+        "left_pinky",
+        "right_pinky",
+        "left_index",
+        "right_index",
+        "left_thumb",
+        "right_thumb",
+        "left_hip",
+        "right_hip",
+        "left_knee",
+        "right_knee",
+        "left_ankle",
+        "right_ankle",
+        "left_heel",
+        "right_heel",
+        "left_foot_index",
+        "right_foot_index"
+      ],
+      "title": "LandmarkName",
+      "type": "string"
+    },
+    "TraceFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "inference_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inference Ms"
+        },
+        "poses": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TracePose"
+          },
+          "title": "Poses",
+          "type": "array"
+        },
+        "process_rss_mb": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Process Rss Mb"
+        },
+        "timestamp_ms": {
+          "minimum": 0,
+          "title": "Timestamp Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "timestamp_ms"
+      ],
+      "title": "TraceFrame",
+      "type": "object"
+    },
+    "TraceLandmark": {
+      "additionalProperties": false,
+      "properties": {
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        },
+        "z": {
+          "default": 0.0,
+          "title": "Z",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "confidence"
+      ],
+      "title": "TraceLandmark",
+      "type": "object"
+    },
+    "TracePose": {
+      "additionalProperties": false,
+      "properties": {
+        "landmarks": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TraceLandmark"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/LandmarkName"
+          },
+          "title": "Landmarks",
+          "type": "object"
+        },
+        "track_id": {
+          "pattern": "^[a-z][a-z0-9_-]{2,63}$",
+          "title": "Track Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "track_id",
+        "landmarks"
+      ],
+      "title": "TracePose",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "backend_family": {
+      "$ref": "#/$defs/BackendFamily"
+    },
+    "backend_id": {
+      "pattern": "^[a-z][a-z0-9_-]{2,63}$",
+      "title": "Backend Id",
+      "type": "string"
+    },
+    "coordinate_system": {
+      "const": "normalized_image",
+      "default": "normalized_image",
+      "title": "Coordinate System",
+      "type": "string"
+    },
+    "frames": {
+      "items": {
+        "$ref": "#/$defs/TraceFrame"
+      },
+      "minItems": 1,
+      "title": "Frames",
+      "type": "array"
+    },
+    "image_height": {
+      "exclusiveMinimum": 0,
+      "title": "Image Height",
+      "type": "integer"
+    },
+    "image_width": {
+      "exclusiveMinimum": 0,
+      "title": "Image Width",
+      "type": "integer"
+    },
+    "inference_device": {
+      "$ref": "#/$defs/InferenceDevice"
+    },
+    "landmark_schema": {
+      "minLength": 1,
+      "title": "Landmark Schema",
+      "type": "string"
+    },
+    "mirrored": {
+      "title": "Mirrored",
+      "type": "boolean"
+    },
+    "model_checksum": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model Checksum"
+    },
+    "model_name": {
+      "minLength": 1,
+      "title": "Model Name",
+      "type": "string"
+    },
+    "model_version": {
+      "minLength": 1,
+      "title": "Model Version",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "warmup_frames": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Warmup Frames",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "backend_id",
+    "backend_family",
+    "model_name",
+    "model_version",
+    "inference_device",
+    "landmark_schema",
+    "image_width",
+    "image_height",
+    "mirrored",
+    "frames"
+  ],
+  "title": "PoseTrace",
+  "type": "object"
+}

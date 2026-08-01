@@ -1,0 +1,416 @@
+{
+  "$defs": {
+    "BackendRun": {
+      "additionalProperties": false,
+      "properties": {
+        "backend_id": {
+          "pattern": "^[a-z][a-z0-9_-]{2,63}$",
+          "title": "Backend Id",
+          "type": "string"
+        },
+        "pipeline_diagnostics": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PipelineDiagnostics"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "trace_path": {
+          "title": "Trace Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "backend_id",
+        "trace_path"
+      ],
+      "title": "BackendRun",
+      "type": "object"
+    },
+    "BenchmarkVideo": {
+      "additionalProperties": false,
+      "properties": {
+        "annotation_confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Annotation Confidence",
+          "type": "number"
+        },
+        "camera_failure_reasons": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FailureCase"
+          },
+          "title": "Camera Failure Reasons",
+          "type": "array"
+        },
+        "camera_setup_valid": {
+          "title": "Camera Setup Valid",
+          "type": "boolean"
+        },
+        "device_id": {
+          "pattern": "^[a-z][a-z0-9_-]{2,63}$",
+          "title": "Device Id",
+          "type": "string"
+        },
+        "device_model": {
+          "minLength": 1,
+          "title": "Device Model",
+          "type": "string"
+        },
+        "duration_ms": {
+          "exclusiveMinimum": 0,
+          "title": "Duration Ms",
+          "type": "integer"
+        },
+        "exercise_id": {
+          "enum": [
+            "squat",
+            "push_up",
+            "vertical_jump"
+          ],
+          "title": "Exercise Id",
+          "type": "string"
+        },
+        "failure_categories": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FailureCase"
+          },
+          "title": "Failure Categories",
+          "type": "array"
+        },
+        "fps": {
+          "exclusiveMinimum": 0,
+          "title": "Fps",
+          "type": "number"
+        },
+        "height_px": {
+          "exclusiveMinimum": 0,
+          "title": "Height Px",
+          "type": "integer"
+        },
+        "inter_rater_agreement": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": -1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inter Rater Agreement"
+        },
+        "mirrored": {
+          "title": "Mirrored",
+          "type": "boolean"
+        },
+        "participant_id": {
+          "pattern": "^[a-z][a-z0-9_-]{2,63}$",
+          "title": "Participant Id",
+          "type": "string"
+        },
+        "reference_trace_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Trace Path"
+        },
+        "runs": {
+          "items": {
+            "$ref": "#/$defs/BackendRun"
+          },
+          "minItems": 1,
+          "title": "Runs",
+          "type": "array"
+        },
+        "stable_intervals": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TimeSpan"
+          },
+          "title": "Stable Intervals",
+          "type": "array"
+        },
+        "video_id": {
+          "pattern": "^[a-z][a-z0-9_-]{2,63}$",
+          "title": "Video Id",
+          "type": "string"
+        },
+        "video_path": {
+          "title": "Video Path",
+          "type": "string"
+        },
+        "video_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Video Sha256",
+          "type": "string"
+        },
+        "viewpoint": {
+          "$ref": "#/$defs/CameraView"
+        },
+        "width_px": {
+          "exclusiveMinimum": 0,
+          "title": "Width Px",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "video_id",
+        "participant_id",
+        "video_path",
+        "video_sha256",
+        "exercise_id",
+        "viewpoint",
+        "device_id",
+        "device_model",
+        "width_px",
+        "height_px",
+        "mirrored",
+        "fps",
+        "duration_ms",
+        "camera_setup_valid",
+        "annotation_confidence",
+        "runs"
+      ],
+      "title": "BenchmarkVideo",
+      "type": "object"
+    },
+    "CameraView": {
+      "enum": [
+        "front",
+        "front_oblique",
+        "side_left",
+        "side_right",
+        "rear",
+        "rear_oblique",
+        "unknown"
+      ],
+      "title": "CameraView",
+      "type": "string"
+    },
+    "EvidenceStatus": {
+      "enum": [
+        "synthetic",
+        "real"
+      ],
+      "title": "EvidenceStatus",
+      "type": "string"
+    },
+    "FailureCase": {
+      "enum": [
+        "occlusion",
+        "cropping",
+        "bad_lighting",
+        "incorrect_camera_angle",
+        "multiple_people",
+        "fast_movement",
+        "loose_clothing",
+        "landmark_swaps",
+        "non_exercise_movement"
+      ],
+      "title": "FailureCase",
+      "type": "string"
+    },
+    "LandmarkName": {
+      "description": "Canonical anatomical landmarks supported by the domain model.",
+      "enum": [
+        "nose",
+        "left_eye_inner",
+        "left_eye",
+        "left_eye_outer",
+        "right_eye_inner",
+        "right_eye",
+        "right_eye_outer",
+        "left_ear",
+        "right_ear",
+        "mouth_left",
+        "mouth_right",
+        "left_shoulder",
+        "right_shoulder",
+        "left_elbow",
+        "right_elbow",
+        "left_wrist",
+        "right_wrist",
+        "left_pinky",
+        "right_pinky",
+        "left_index",
+        "right_index",
+        "left_thumb",
+        "right_thumb",
+        "left_hip",
+        "right_hip",
+        "left_knee",
+        "right_knee",
+        "left_ankle",
+        "right_ankle",
+        "left_heel",
+        "right_heel",
+        "left_foot_index",
+        "right_foot_index"
+      ],
+      "title": "LandmarkName",
+      "type": "string"
+    },
+    "PipelineDiagnostics": {
+      "additionalProperties": false,
+      "properties": {
+        "boundary_timing_mae_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Boundary Timing Mae Ms"
+        },
+        "phase_f1": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phase F1"
+        },
+        "rep_count_error": {
+          "minimum": 0,
+          "title": "Rep Count Error",
+          "type": "integer"
+        },
+        "threshold_sweep_improved": {
+          "default": false,
+          "title": "Threshold Sweep Improved",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "rep_count_error"
+      ],
+      "title": "PipelineDiagnostics",
+      "type": "object"
+    },
+    "TimeSpan": {
+      "additionalProperties": false,
+      "properties": {
+        "end_ms": {
+          "exclusiveMinimum": 0,
+          "title": "End Ms",
+          "type": "integer"
+        },
+        "start_ms": {
+          "minimum": 0,
+          "title": "Start Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start_ms",
+        "end_ms"
+      ],
+      "title": "TimeSpan",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "benchmark_name": {
+      "pattern": "^[a-z][a-z0-9_-]{2,63}$",
+      "title": "Benchmark Name",
+      "type": "string"
+    },
+    "benchmark_version": {
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "title": "Benchmark Version",
+      "type": "string"
+    },
+    "confidence_threshold": {
+      "default": 0.5,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Confidence Threshold",
+      "type": "number"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "evidence_status": {
+      "$ref": "#/$defs/EvidenceStatus"
+    },
+    "reference_match_tolerance_ms": {
+      "default": 50,
+      "minimum": 0,
+      "title": "Reference Match Tolerance Ms",
+      "type": "integer"
+    },
+    "required_landmarks": {
+      "default": [
+        "left_ankle",
+        "left_elbow",
+        "left_hip",
+        "left_knee",
+        "left_shoulder",
+        "left_wrist",
+        "nose",
+        "right_ankle",
+        "right_elbow",
+        "right_hip",
+        "right_knee",
+        "right_shoulder",
+        "right_wrist"
+      ],
+      "items": {
+        "$ref": "#/$defs/LandmarkName"
+      },
+      "title": "Required Landmarks",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "videos": {
+      "items": {
+        "$ref": "#/$defs/BenchmarkVideo"
+      },
+      "minItems": 1,
+      "title": "Videos",
+      "type": "array"
+    }
+  },
+  "required": [
+    "benchmark_name",
+    "benchmark_version",
+    "created_at",
+    "evidence_status",
+    "videos"
+  ],
+  "title": "PoseBenchmarkManifest",
+  "type": "object"
+}
