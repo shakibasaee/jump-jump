@@ -14,7 +14,11 @@ from fitness_coach.domain import (
     PoseFrame,
     RepEvent,
 )
-from fitness_coach.exercises import ExerciseSpec
+from fitness_coach.exercises import (
+    ExerciseSpec,
+    RepetitionSegmenter,
+    TemporalPhaseEstimator,
+)
 from fitness_coach.exercises.squat.components import (
     SquatFeatureExtractor,
     SquatFeatures,
@@ -163,9 +167,10 @@ class SquatAnalyzer:
             good_torso_lean=self.config.score_good_torso_lean,
             mid_torso_lean=self.config.score_mid_torso_lean,
         )
-        self._phase_id = PHASE_STANDING
-        self._phase_entered_at_ms: int | None = None
-        self._phase_sequence = 0
+        self._phase_estimator = TemporalPhaseEstimator(
+            self.definition.exercise_id, PHASE_STANDING
+        )
+        self._rep_segmenter = RepetitionSegmenter(self.definition.exercise_id)
         self._standing_confirmed = False
         self._rep_started_at_ms: int | None = None
         self._start_knee_angle: float | None = None
@@ -175,7 +180,6 @@ class SquatAnalyzer:
         self._maximum_depth: float | None = None
         self._minimum_symmetry_score: float | None = None
         self._maximum_torso_lean: float | None = None
-        self._repetition_count = 0
         self._session_started_at_ms: int | None = None
         self._track_id: str | None = None
         self._last_timestamp_ms: int | None = None
@@ -192,14 +196,13 @@ class SquatAnalyzer:
 
     @property
     def repetition_count(self) -> int:
-        return self._repetition_count
+        return self._rep_segmenter.count
 
     def process(self, frame: PoseFrame) -> AnalysisResult:
         """Process one chronological pose for a single tracked subject."""
 
         self._validate_frame_identity(frame)
-        if self._phase_entered_at_ms is None:
-            self._phase_entered_at_ms = frame.timestamp_ms
+        self._phase_estimator.start(frame.timestamp_ms)
         if self._session_started_at_ms is None:
             self._session_started_at_ms = frame.timestamp_ms
 
@@ -224,9 +227,9 @@ class SquatAnalyzer:
 
         features = self._feature_extractor.extract(frame)
         metrics = self._feature_metrics(features, frame)
-        events: tuple[RepEvent, ...] = ()
+        events = ()
 
-        if self._phase_id == PHASE_STANDING:
+        if self._phase_estimator.phase_id == PHASE_STANDING:
             if features.mean_knee_angle >= self.config.standing_knee_angle:
                 self._standing_confirmed = True
             elif (
@@ -235,17 +238,17 @@ class SquatAnalyzer:
             ):
                 self._start_rep(frame.timestamp_ms, features)
                 self._transition(PHASE_ECCENTRIC, frame.timestamp_ms)
-        elif self._phase_id == PHASE_ECCENTRIC:
+        elif self._phase_estimator.phase_id == PHASE_ECCENTRIC:
             self._update_rep_extrema(features)
             if features.mean_knee_angle <= self.config.bottom_knee_angle:
                 self._transition(PHASE_BOTTOM, frame.timestamp_ms)
             elif features.mean_knee_angle >= self.config.standing_knee_angle:
                 self._cancel_active_rep(frame.timestamp_ms)
-        elif self._phase_id == PHASE_BOTTOM:
+        elif self._phase_estimator.phase_id == PHASE_BOTTOM:
             self._update_rep_extrema(features)
             if features.mean_knee_angle >= self._ascent_threshold():
                 self._transition(PHASE_CONCENTRIC, frame.timestamp_ms)
-        elif self._phase_id == PHASE_CONCENTRIC:
+        elif self._phase_estimator.phase_id == PHASE_CONCENTRIC:
             self._update_rep_extrema(features)
             if features.mean_knee_angle >= self.config.standing_knee_angle:
                 events, completion_metrics = self._complete_or_reject_rep(
@@ -260,12 +263,10 @@ class SquatAnalyzer:
         """Reset tracking, phase, repetition, and session state."""
 
         self._tracking.reset()
-        self._phase_id = PHASE_STANDING
-        self._phase_entered_at_ms = None
-        self._phase_sequence = 0
+        self._phase_estimator.reset()
+        self._rep_segmenter.reset()
         self._standing_confirmed = False
         self._clear_rep_state()
-        self._repetition_count = 0
         self._session_started_at_ms = None
         self._track_id = None
         self._last_timestamp_ms = None
@@ -373,7 +374,6 @@ class SquatAnalyzer:
         events: tuple[RepEvent, ...] = ()
         metrics: list[MetricValue] = []
         if duration_ms >= self.config.minimum_rep_duration_ms:
-            self._repetition_count += 1
             knee_rom = self._require_value(
                 self._start_knee_angle, "start knee angle"
             ) - self._require_value(self._minimum_knee_angle, "minimum knee angle")
@@ -397,9 +397,7 @@ class SquatAnalyzer:
                 )
             )
             events = (
-                RepEvent(
-                    exercise_id=self.definition.exercise_id,
-                    repetition_index=self.repetition_count,
+                self._rep_segmenter.complete(
                     timestamp_ms=timestamp_ms,
                     duration_ms=duration_ms,
                     score=score,
@@ -461,19 +459,11 @@ class SquatAnalyzer:
         )
 
     def _transition(self, phase_id: str, timestamp_ms: int) -> None:
-        self._phase_id = phase_id
-        self._phase_entered_at_ms = timestamp_ms
-        self._phase_sequence += 1
+        self._phase_estimator.transition(phase_id, timestamp_ms)
 
     def _phase(self) -> ExercisePhase:
-        if self._phase_entered_at_ms is None:
-            raise RuntimeError("squat phase has not started")
-        return ExercisePhase(
-            exercise_id=self.definition.exercise_id,
-            phase_id=self._phase_id,
-            entered_at_ms=self._phase_entered_at_ms,
-            sequence_index=self._phase_sequence,
-            confidence=self._last_pose_confidence,
+        return self._phase_estimator.snapshot(
+            confidence=self._last_pose_confidence
         )
 
     def _result(

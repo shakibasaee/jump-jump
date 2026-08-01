@@ -16,7 +16,11 @@ from fitness_coach.domain import (
     PoseFrame,
     RepEvent,
 )
-from fitness_coach.exercises import ExerciseSpec
+from fitness_coach.exercises import (
+    ExerciseSpec,
+    RepetitionSegmenter,
+    TemporalPhaseEstimator,
+)
 from fitness_coach.exercises.vertical_jump.components import (
     VerticalJumpFeatureExtractor,
     VerticalJumpQualityEvaluator,
@@ -172,14 +176,14 @@ class VerticalJumpAnalyzer:
         self._calibration_torsos: deque[float] = deque(
             maxlen=self.config.calibration_samples
         )
-        self._phase_id = PHASE_CALIBRATING
-        self._phase_entered_at_ms: int | None = None
-        self._phase_sequence = 0
+        self._phase_estimator = TemporalPhaseEstimator(
+            self.definition.exercise_id, PHASE_CALIBRATING
+        )
+        self._rep_segmenter = RepetitionSegmenter(self.definition.exercise_id)
         self._baseline_hip_y: float | None = None
         self._baseline_torso_length: float | None = None
         self._takeoff_at_ms: int | None = None
         self._peak_displacement = 0.0
-        self._repetition_count = 0
         self._last_score: int | None = None
         self._track_id: str | None = None
         self._last_timestamp_ms: int | None = None
@@ -196,7 +200,7 @@ class VerticalJumpAnalyzer:
 
     @property
     def repetition_count(self) -> int:
-        return self._repetition_count
+        return self._rep_segmenter.count
 
     @property
     def last_score(self) -> int | None:
@@ -206,8 +210,7 @@ class VerticalJumpAnalyzer:
         """Process one chronological pose for a single tracked subject."""
 
         self._validate_frame_identity(frame)
-        if self._phase_entered_at_ms is None:
-            self._phase_entered_at_ms = frame.timestamp_ms
+        self._phase_estimator.start(frame.timestamp_ms)
 
         gate_result = self._gate.evaluate(frame)
         self._last_pose_confidence = gate_result.confidence
@@ -239,7 +242,7 @@ class VerticalJumpAnalyzer:
         features = self._feature_extractor.extract(frame)
         hip_y = features.hip_midpoint_y
         torso_length = features.torso_length
-        if self._phase_id == PHASE_CALIBRATING:
+        if self._phase_estimator.phase_id == PHASE_CALIBRATING:
             calibration_metrics = self._calibrate(
                 frame.timestamp_ms, hip_y, torso_length
             )
@@ -251,24 +254,21 @@ class VerticalJumpAnalyzer:
         ]
         events: tuple[RepEvent, ...] = ()
 
-        if self._phase_id in {PHASE_READY, PHASE_LANDED}:
+        if self._phase_estimator.phase_id in {PHASE_READY, PHASE_LANDED}:
             if displacement >= self.config.takeoff_ratio:
                 self._transition(PHASE_JUMPING, frame.timestamp_ms)
                 self._takeoff_at_ms = frame.timestamp_ms
                 self._peak_displacement = displacement
-        elif self._phase_id == PHASE_JUMPING:
+        elif self._phase_estimator.phase_id == PHASE_JUMPING:
             self._peak_displacement = max(self._peak_displacement, displacement)
             metrics.append(
                 self._metric("peak_displacement", self._peak_displacement, frame)
             )
             if self._has_landed(frame.timestamp_ms, displacement):
                 duration_ms = frame.timestamp_ms - self._require_takeoff_timestamp()
-                self._repetition_count += 1
                 self._last_score = self._score(self._peak_displacement)
                 events = (
-                    RepEvent(
-                        exercise_id=self.definition.exercise_id,
-                        repetition_index=self._repetition_count,
+                    self._rep_segmenter.complete(
                         timestamp_ms=frame.timestamp_ms,
                         duration_ms=duration_ms,
                         score=float(self._last_score),
@@ -288,7 +288,7 @@ class VerticalJumpAnalyzer:
         metrics.append(
             MetricValue(
                 name="repetition_count",
-                value=float(self._repetition_count),
+                value=float(self.repetition_count),
                 unit=MetricUnit.COUNT,
                 timestamp_ms=frame.timestamp_ms,
             )
@@ -301,12 +301,11 @@ class VerticalJumpAnalyzer:
         self._tracking.reset()
         self._track_id = None
         self._last_timestamp_ms = None
-        self._repetition_count = 0
+        self._rep_segmenter.reset()
         self._last_score = None
         self._tracking_lost = False
         self._last_pose_confidence = 0.0
-        self._phase_sequence = 0
-        self._phase_entered_at_ms = None
+        self._phase_estimator.reset()
         self._recalibrate(0, increment_sequence=False)
 
     def _validate_frame_identity(self, frame: PoseFrame) -> None:
@@ -376,9 +375,7 @@ class VerticalJumpAnalyzer:
         )
 
     def _transition(self, phase_id: str, timestamp_ms: int) -> None:
-        self._phase_id = phase_id
-        self._phase_entered_at_ms = timestamp_ms
-        self._phase_sequence += 1
+        self._phase_estimator.transition(phase_id, timestamp_ms)
 
     def _recalibrate(
         self, timestamp_ms: int, *, increment_sequence: bool = True
@@ -389,20 +386,14 @@ class VerticalJumpAnalyzer:
         self._baseline_torso_length = None
         self._takeoff_at_ms = None
         self._peak_displacement = 0
-        self._phase_id = PHASE_CALIBRATING
-        self._phase_entered_at_ms = timestamp_ms
+        self._phase_estimator.phase_id = PHASE_CALIBRATING
+        self._phase_estimator.entered_at_ms = timestamp_ms
         if increment_sequence:
-            self._phase_sequence += 1
+            self._phase_estimator.sequence_index += 1
 
     def _phase(self) -> ExercisePhase:
-        if self._phase_entered_at_ms is None:
-            raise RuntimeError("vertical jump phase has not started")
-        return ExercisePhase(
-            exercise_id=self.definition.exercise_id,
-            phase_id=self._phase_id,
-            entered_at_ms=self._phase_entered_at_ms,
-            sequence_index=self._phase_sequence,
-            confidence=self._last_pose_confidence,
+        return self._phase_estimator.snapshot(
+            confidence=self._last_pose_confidence
         )
 
     def _result(
