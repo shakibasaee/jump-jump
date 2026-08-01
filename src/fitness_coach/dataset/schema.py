@@ -1,0 +1,274 @@
+"""Versioned contracts for consented exercise-video datasets."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+from datetime import datetime
+from enum import StrEnum
+from pathlib import PurePosixPath
+from typing import Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+IDENTIFIER_PATTERN = r"^[a-z][a-z0-9_-]{2,63}$"
+SHA256_PATTERN = r"^[a-f0-9]{64}$"
+SEMVER_PATTERN = r"^[0-9]+\.[0-9]+\.[0-9]+$"
+
+
+class DatasetModel(BaseModel):
+    """Strict base for persisted dataset records."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class CameraView(StrEnum):
+    FRONT = "front"
+    FRONT_OBLIQUE = "front_oblique"
+    SIDE_LEFT = "side_left"
+    SIDE_RIGHT = "side_right"
+    REAR = "rear"
+    REAR_OBLIQUE = "rear_oblique"
+    UNKNOWN = "unknown"
+
+
+class TrialValidity(StrEnum):
+    VALID = "valid"
+    ABSTAIN = "abstain"
+    EXCLUDED = "excluded"
+
+
+class FailureCase(StrEnum):
+    OCCLUSION = "occlusion"
+    CROPPING = "cropping"
+    BAD_LIGHTING = "bad_lighting"
+    INCORRECT_CAMERA_ANGLE = "incorrect_camera_angle"
+    MULTIPLE_PEOPLE = "multiple_people"
+    FAST_MOVEMENT = "fast_movement"
+    LOOSE_CLOTHING = "loose_clothing"
+    LANDMARK_SWAPS = "landmark_swaps"
+    NON_EXERCISE_MOVEMENT = "non_exercise_movement"
+
+
+class ConsentStatus(StrEnum):
+    CONSENTED = "consented"
+    WITHDRAWN = "withdrawn"
+
+
+class TimeSpan(DatasetModel):
+    start_ms: int = Field(ge=0)
+    end_ms: int = Field(gt=0)
+
+    @model_validator(mode="after")
+    def validate_order(self) -> Self:
+        if self.end_ms <= self.start_ms:
+            raise ValueError("end_ms must be greater than start_ms")
+        return self
+
+
+class ParticipantRecord(DatasetModel):
+    participant_id: str = Field(pattern=IDENTIFIER_PATTERN)
+    consent_status: ConsentStatus = ConsentStatus.CONSENTED
+    consented_at: datetime
+    age_band: str | None = None
+    self_described_gender: str | None = None
+    skin_tone_scale: str | None = None
+    mobility_notes_code: str | None = None
+
+
+class DeviceRecord(DatasetModel):
+    device_id: str = Field(pattern=IDENTIFIER_PATTERN)
+    manufacturer: str
+    model: str
+    operating_system: str
+    browser_or_capture_app: str
+    camera_facing: Literal["front", "rear", "external"]
+    width_px: int = Field(ge=1)
+    height_px: int = Field(ge=1)
+    nominal_fps: float = Field(gt=0)
+    mirrored: bool
+
+
+class SessionRecord(DatasetModel):
+    session_id: str = Field(pattern=IDENTIFIER_PATTERN)
+    participant_id: str = Field(pattern=IDENTIFIER_PATTERN)
+    device: DeviceRecord
+    recorded_at: datetime
+    location_type: Literal["home", "gym", "lab", "other"]
+    recorder_id: str = Field(pattern=IDENTIFIER_PATTERN)
+
+
+class ExerciseProtocolRef(DatasetModel):
+    exercise_id: Literal["squat", "push_up", "vertical_jump"]
+    protocol_version: str = Field(pattern=SEMVER_PATTERN)
+
+
+class TrialRecord(DatasetModel):
+    trial_id: str = Field(pattern=IDENTIFIER_PATTERN)
+    session_id: str = Field(pattern=IDENTIFIER_PATTERN)
+    protocol: ExerciseProtocolRef
+    camera_view: CameraView
+    video_path: str
+    video_sha256: str = Field(pattern=SHA256_PATTERN)
+    duration_ms: int = Field(gt=0)
+    deliberate_failure_cases: tuple[FailureCase, ...] = ()
+    annotation_paths: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def validate_paths(self) -> Self:
+        for value in (self.video_path, *self.annotation_paths):
+            path = PurePosixPath(value)
+            if path.is_absolute() or ".." in path.parts:
+                raise ValueError("dataset paths must be relative and cannot traverse")
+        return self
+
+
+class RepBoundary(DatasetModel):
+    rep_index: int = Field(ge=1)
+    span: TimeSpan
+    completed: bool
+    confidence: float = Field(ge=0, le=1)
+
+
+class PhaseAnnotation(DatasetModel):
+    phase_id: str = Field(pattern=IDENTIFIER_PATTERN)
+    span: TimeSpan
+    rep_index: int | None = Field(default=None, ge=1)
+    confidence: float = Field(ge=0, le=1)
+
+
+class FormErrorAnnotation(DatasetModel):
+    label: str = Field(pattern=IDENTIFIER_PATTERN)
+    span: TimeSpan
+    rep_index: int | None = Field(default=None, ge=1)
+    side: Literal["left", "right", "bilateral", "center", "not_applicable"]
+    confidence: float = Field(ge=0, le=1)
+    observable_evidence: str = Field(min_length=1, max_length=500)
+
+
+class OcclusionAnnotation(DatasetModel):
+    span: TimeSpan
+    body_regions: tuple[str, ...] = Field(min_length=1)
+    cause: Literal[
+        "self_occlusion",
+        "object",
+        "person",
+        "cropping",
+        "clothing",
+        "unknown",
+    ]
+    severity: Literal["partial", "complete"]
+    confidence: float = Field(ge=0, le=1)
+
+
+class TrialAnnotation(DatasetModel):
+    schema_version: Literal[1] = 1
+    annotation_id: str = Field(pattern=IDENTIFIER_PATTERN)
+    trial_id: str = Field(pattern=IDENTIFIER_PATTERN)
+    annotator_id: str = Field(pattern=IDENTIFIER_PATTERN)
+    annotation_tool: str
+    annotation_tool_version: str
+    created_at: datetime
+    annotator_confidence: float = Field(ge=0, le=1)
+    trial_validity: TrialValidity
+    validity_reasons: tuple[FailureCase, ...] = ()
+    reps: tuple[RepBoundary, ...] = ()
+    phases: tuple[PhaseAnnotation, ...] = ()
+    form_errors: tuple[FormErrorAnnotation, ...] = ()
+    occlusions: tuple[OcclusionAnnotation, ...] = ()
+    adjudicated: bool = False
+    notes: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def validate_annotation(self) -> Self:
+        rep_indexes = [rep.rep_index for rep in self.reps]
+        if len(rep_indexes) != len(set(rep_indexes)):
+            raise ValueError("rep indexes must be unique")
+        if self.trial_validity is TrialValidity.VALID and self.validity_reasons:
+            raise ValueError("valid trials cannot have validity reasons")
+        if self.trial_validity is not TrialValidity.VALID and not self.validity_reasons:
+            raise ValueError("abstained or excluded trials need validity reasons")
+        known_reps = set(rep_indexes)
+        referenced = {
+            item.rep_index
+            for item in (*self.phases, *self.form_errors)
+            if item.rep_index is not None
+        }
+        if not referenced <= known_reps:
+            raise ValueError("phase or form error references an unknown rep")
+        return self
+
+
+class DatasetManifest(DatasetModel):
+    schema_version: Literal[1] = 1
+    dataset_name: str = Field(pattern=IDENTIFIER_PATTERN)
+    dataset_version: str = Field(pattern=SEMVER_PATTERN)
+    created_at: datetime
+    protocol_document: str
+    participants: tuple[ParticipantRecord, ...]
+    sessions: tuple[SessionRecord, ...]
+    trials: tuple[TrialRecord, ...]
+
+    @model_validator(mode="after")
+    def validate_references(self) -> Self:
+        participant_ids = _unique(
+            (item.participant_id for item in self.participants), "participant"
+        )
+        session_ids = _unique((item.session_id for item in self.sessions), "session")
+        _unique((item.trial_id for item in self.trials), "trial")
+        for session in self.sessions:
+            if session.participant_id not in participant_ids:
+                raise ValueError("session references an unknown participant")
+        session_by_id = {item.session_id: item for item in self.sessions}
+        for trial in self.trials:
+            if trial.session_id not in session_ids:
+                raise ValueError("trial references an unknown session")
+            participant = session_by_id[trial.session_id].participant_id
+            status = next(
+                item.consent_status
+                for item in self.participants
+                if item.participant_id == participant
+            )
+            if status is ConsentStatus.WITHDRAWN:
+                raise ValueError("withdrawn participants cannot have trials")
+        return self
+
+
+class DatasetSplit(StrEnum):
+    TRAIN = "train"
+    VALIDATION = "validation"
+    FROZEN_TEST = "frozen_test"
+    DIFFICULT_TEST = "difficult_test"
+
+
+class SplitAssignment(DatasetModel):
+    participant_id: str = Field(pattern=IDENTIFIER_PATTERN)
+    split: DatasetSplit
+
+
+class SplitManifest(DatasetModel):
+    schema_version: Literal[1] = 1
+    dataset_name: str
+    dataset_version: str
+    source_manifest_sha256: str = Field(pattern=SHA256_PATTERN)
+    seed: str = Field(min_length=1)
+    created_at: datetime
+    assignments: tuple[SplitAssignment, ...]
+
+    @model_validator(mode="after")
+    def validate_unique_subjects(self) -> Self:
+        _unique((item.participant_id for item in self.assignments), "split participant")
+        return self
+
+
+def _unique(values: Iterable[str], label: str) -> set[str]:
+    items = list(values)
+    if len(items) != len(set(items)):
+        raise ValueError(f"{label} identifiers must be unique")
+    return set(items)
+
+
+def validate_identifier(value: str) -> bool:
+    """Return whether a value conforms to the persisted identifier contract."""
+
+    return re.fullmatch(IDENTIFIER_PATTERN, value) is not None

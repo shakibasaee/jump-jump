@@ -110,6 +110,7 @@ versioned package resources and can be replaced with an external directory via
 - [Release checklist](docs/release-checklist.md)
 - [Phase 1 baseline and evaluation protocol](docs/phase-1-baseline.md)
 - [Phase 2 probabilistic analysis foundation](docs/phase-2-foundation.md)
+- [Phase 3 dataset foundation](docs/phase-3-dataset-foundation.md)
 - [Historical implementation diary](docs/archive/README.md)
 
 ## Important limitations

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "annotation_id": "trial001_rater_a",
+  "trial_id": "trial001",
+  "annotator_id": "rater_a",
+  "annotation_tool": "CVAT",
+  "annotation_tool_version": "2.x",
+  "created_at": "2026-08-01T12:00:00Z",
+  "annotator_confidence": 0.9,
+  "trial_validity": "valid",
+  "reps": [
+    {"rep_index": 1, "span": {"start_ms": 500, "end_ms": 2200}, "completed": true, "confidence": 0.95},
+    {"rep_index": 2, "span": {"start_ms": 2500, "end_ms": 4300}, "completed": true, "confidence": 0.9}
+  ],
+  "phases": [
+    {"phase_id": "eccentric", "span": {"start_ms": 500, "end_ms": 1200}, "rep_index": 1, "confidence": 0.9},
+    {"phase_id": "bottom", "span": {"start_ms": 1200, "end_ms": 1400}, "rep_index": 1, "confidence": 0.85},
+    {"phase_id": "concentric", "span": {"start_ms": 1400, "end_ms": 2200}, "rep_index": 1, "confidence": 0.9}
+  ],
+  "form_errors": [
+    {"label": "insufficient_depth", "span": {"start_ms": 1050, "end_ms": 1550}, "rep_index": 1, "side": "not_applicable", "confidence": 0.85, "observable_evidence": "Hip midpoint remained visibly above the knee line."},
+    {"label": "knee_inward", "span": {"start_ms": 850, "end_ms": 1450}, "rep_index": 1, "side": "left", "confidence": 0.75, "observable_evidence": "Left knee moved inward relative to the left foot."}
+  ],
+  "occlusions": []
+}

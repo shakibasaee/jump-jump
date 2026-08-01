@@ -25,3 +25,8 @@ Thumbs.db
 logs/
 artifacts/
 models/
+
+# Consented dataset material (metadata examples remain tracked)
+dataset/raw/
+dataset/private/
+dataset/exports/

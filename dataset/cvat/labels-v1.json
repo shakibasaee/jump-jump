@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "track_labels": {
+    "rep": ["rep_index", "completed", "confidence"],
+    "phase": ["exercise_id", "phase_id", "rep_index", "confidence"],
+    "form_error": ["label", "rep_index", "side", "confidence", "observable_evidence"],
+    "occlusion": ["body_regions", "cause", "severity", "confidence"]
+  },
+  "trial_tags": {
+    "validity": ["valid", "abstain", "excluded"],
+    "failure_case": ["occlusion", "cropping", "bad_lighting", "incorrect_camera_angle", "multiple_people", "fast_movement", "loose_clothing", "landmark_swaps", "non_exercise_movement"]
+  },
+  "phase_values": {
+    "squat": ["standing", "eccentric", "bottom", "concentric"],
+    "push_up": ["high_plank", "descent", "bottom", "ascent"],
+    "vertical_jump": ["ready", "countermovement", "propulsion", "flight", "landing", "recovery"]
+  },
+  "form_error_values": {
+    "squat": ["insufficient_depth", "knee_asymmetry", "forward_torso_lean", "heel_lift", "knee_inward", "incomplete_return"],
+    "push_up": ["limited_descent", "incomplete_elbow_extension", "hip_sag", "hip_pike", "head_independent", "support_shift"],
+    "vertical_jump": ["no_countermovement", "single_foot_takeoff", "asymmetric_takeoff", "asymmetric_landing", "pre_takeoff_step", "incomplete_recovery", "hip_reference_occluded"]
+  }
+}

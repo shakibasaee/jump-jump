@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "dataset_name": "jump_jump_pilot_example",
+  "dataset_version": "0.1.0",
+  "created_at": "2026-08-01T00:00:00Z",
+  "protocol_document": "../../docs/phase-1-baseline.md",
+  "participants": [
+    {"participant_id": "p001", "consent_status": "consented", "consented_at": "2026-08-01T00:00:00Z", "age_band": "25_34"},
+    {"participant_id": "p002", "consent_status": "consented", "consented_at": "2026-08-01T00:00:00Z", "age_band": "35_44"},
+    {"participant_id": "p003", "consent_status": "consented", "consented_at": "2026-08-01T00:00:00Z", "age_band": "18_24"},
+    {"participant_id": "p004", "consent_status": "consented", "consented_at": "2026-08-01T00:00:00Z", "age_band": "45_54"}
+  ],
+  "sessions": [
+    {
+      "session_id": "session001", "participant_id": "p001", "recorded_at": "2026-08-01T09:00:00Z", "location_type": "lab", "recorder_id": "recorder01",
+      "device": {"device_id": "device001", "manufacturer": "Example", "model": "Phone A", "operating_system": "ExampleOS 1", "browser_or_capture_app": "Camera 1", "camera_facing": "rear", "width_px": 1920, "height_px": 1080, "nominal_fps": 30, "mirrored": false}
+    },
+    {
+      "session_id": "session002", "participant_id": "p002", "recorded_at": "2026-08-01T10:00:00Z", "location_type": "home", "recorder_id": "recorder01",
+      "device": {"device_id": "device002", "manufacturer": "Example", "model": "Laptop B", "operating_system": "ExampleOS 2", "browser_or_capture_app": "Browser 2", "camera_facing": "front", "width_px": 1280, "height_px": 720, "nominal_fps": 30, "mirrored": true}
+    },
+    {
+      "session_id": "session003", "participant_id": "p003", "recorded_at": "2026-08-02T09:00:00Z", "location_type": "gym", "recorder_id": "recorder02",
+      "device": {"device_id": "device003", "manufacturer": "Example", "model": "Phone C", "operating_system": "ExampleOS 3", "browser_or_capture_app": "Camera 3", "camera_facing": "rear", "width_px": 3840, "height_px": 2160, "nominal_fps": 60, "mirrored": false}
+    },
+    {
+      "session_id": "session004", "participant_id": "p004", "recorded_at": "2026-08-02T10:00:00Z", "location_type": "lab", "recorder_id": "recorder02",
+      "device": {"device_id": "device004", "manufacturer": "Example", "model": "Webcam D", "operating_system": "ExampleOS 4", "browser_or_capture_app": "Capture 4", "camera_facing": "external", "width_px": 1920, "height_px": 1080, "nominal_fps": 30, "mirrored": false}
+    }
+  ],
+  "trials": [
+    {
+      "trial_id": "trial001", "session_id": "session001", "protocol": {"exercise_id": "squat", "protocol_version": "1.0.0"}, "camera_view": "front_oblique", "video_path": "raw/trial001.mp4", "video_sha256": "0000000000000000000000000000000000000000000000000000000000000000", "duration_ms": 5000,
+      "annotation_paths": ["annotations/trial001-rater-a.json", "annotations/trial001-rater-b.json"]
+    },
+    {
+      "trial_id": "trial002", "session_id": "session002", "protocol": {"exercise_id": "push_up", "protocol_version": "1.0.0"}, "camera_view": "side_left", "video_path": "raw/trial002.mp4", "video_sha256": "0000000000000000000000000000000000000000000000000000000000000000", "duration_ms": 5000
+    },
+    {
+      "trial_id": "trial003", "session_id": "session003", "protocol": {"exercise_id": "vertical_jump", "protocol_version": "1.0.0"}, "camera_view": "side_right", "video_path": "raw/trial003.mp4", "video_sha256": "0000000000000000000000000000000000000000000000000000000000000000", "duration_ms": 5000
+    },
+    {
+      "trial_id": "trial004", "session_id": "session004", "protocol": {"exercise_id": "squat", "protocol_version": "1.0.0"}, "camera_view": "unknown", "video_path": "raw/trial004.mp4", "video_sha256": "0000000000000000000000000000000000000000000000000000000000000000", "duration_ms": 5000, "deliberate_failure_cases": ["occlusion", "incorrect_camera_angle"]
+    }
+  ]
+}

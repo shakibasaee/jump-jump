@@ -36,6 +36,7 @@ mediapipe = ["mediapipe==0.10.21"]
 fitness-coach = "fitness_coach.cli:main"
 fitness-coach-api = "fitness_coach.api.runner:main"
 fitness-coach-evaluate = "fitness_coach.evaluation.offline:main"
+fitness-coach-dataset = "fitness_coach.dataset.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/shakibasaee/jump-jump"
