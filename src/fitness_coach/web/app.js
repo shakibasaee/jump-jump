@@ -941,6 +941,8 @@ class WorkoutApp {
       this.state = "preview";
       this.readyFrames = 0;
       this.setCameraMessage("Step into the guide", "Keep your shoulders, hips, knees and feet visible.", false, false);
+      $("start-button").disabled = false;
+      $("start-button").textContent = "Start workout";
     } catch (error) {
       this.toast("Camera switch failed", error.message, "error");
     }

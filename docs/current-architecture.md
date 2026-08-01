@@ -63,7 +63,7 @@ Standing calibration and torso normalization
 Vertical-jump state machine
   CALIBRATING -> READY -> JUMPING -> LANDED
             |
-            +------> repetition count and jump score
+            +------> repetition count and heuristic form rating
             |
             v
 OpenCV skeleton and HUD rendering
@@ -87,7 +87,8 @@ These rules form the initial compatibility specification:
 6. Landing occurs after displacement returns below the landing threshold and
    minimum air time has elapsed.
 7. A completed landing increments the count exactly once.
-8. Peak normalized displacement determines a three-level jump score.
+8. Peak normalized displacement determines a three-level, versioned heuristic
+   form rating. It is not a physical jump-height measurement.
 9. Prolonged tracking loss keeps the count but forces recalibration.
 10. Inference errors and transient frame-grab failures should not crash the
     session.
@@ -183,4 +184,3 @@ and exercises can evolve independently.
 If an external copy of `jump_counter.py` is later recovered, preserve it before
 modification, run it against captured fixtures, and compare its results with the
 reconstructed engine before deciding which logic to retain.
-

@@ -11,13 +11,16 @@ from fitness_coach.domain import (
     AnalysisResult,
     ExerciseDefinition,
     ExercisePhase,
-    LandmarkName,
     MetricUnit,
     MetricValue,
     PoseFrame,
     RepEvent,
 )
 from fitness_coach.exercises import ExerciseSpec
+from fitness_coach.exercises.vertical_jump.components import (
+    VerticalJumpFeatureExtractor,
+    VerticalJumpQualityEvaluator,
+)
 from fitness_coach.landmarks import (
     LandmarkGate,
     LandmarkGatePolicy,
@@ -156,6 +159,13 @@ class VerticalJumpAnalyzer:
         self._tracking = TrackingLossMonitor(
             TrackingLossPolicy(lost_after_ms=self.config.lost_after_ms)
         )
+        self._feature_extractor = VerticalJumpFeatureExtractor(
+            minimum_torso_length=self.config.minimum_torso_length
+        )
+        self._quality_evaluator = VerticalJumpQualityEvaluator(
+            low_max=self.config.score_low_max,
+            medium_max=self.config.score_medium_max,
+        )
         self._calibration_hips: deque[float] = deque(
             maxlen=self.config.calibration_samples
         )
@@ -226,7 +236,9 @@ class VerticalJumpAnalyzer:
         if tracking_state is TrackingState.RECOVERED:
             self._tracking_lost = False
 
-        hip_y, torso_length = self._pose_reference(frame)
+        features = self._feature_extractor.extract(frame)
+        hip_y = features.hip_midpoint_y
+        torso_length = features.torso_length
         if self._phase_id == PHASE_CALIBRATING:
             calibration_metrics = self._calibrate(
                 frame.timestamp_ms, hip_y, torso_length
@@ -309,22 +321,6 @@ class VerticalJumpAnalyzer:
             raise ValueError("pose timestamps must increase")
         self._last_timestamp_ms = frame.timestamp_ms
 
-    def _pose_reference(self, frame: PoseFrame) -> tuple[float, float]:
-        left_shoulder, right_shoulder, left_hip, right_hip = frame.require(
-            (
-                LandmarkName.LEFT_SHOULDER,
-                LandmarkName.RIGHT_SHOULDER,
-                LandmarkName.LEFT_HIP,
-                LandmarkName.RIGHT_HIP,
-            )
-        )
-        shoulder_y = (left_shoulder.y + right_shoulder.y) / 2
-        hip_y = (left_hip.y + right_hip.y) / 2
-        torso_length = abs(hip_y - shoulder_y)
-        if torso_length < self.config.minimum_torso_length:
-            raise ValueError("torso length is too small for vertical jump analysis")
-        return hip_y, torso_length
-
     def _calibrate(
         self, timestamp_ms: int, hip_y: float, torso_length: float
     ) -> tuple[MetricValue, ...]:
@@ -368,11 +364,7 @@ class VerticalJumpAnalyzer:
         return self._takeoff_at_ms
 
     def _score(self, peak_displacement: float) -> int:
-        if peak_displacement < self.config.score_low_max:
-            return 1
-        if peak_displacement < self.config.score_medium_max:
-            return 2
-        return 3
+        return self._quality_evaluator.score(peak_displacement)
 
     def _metric(self, name: str, value: float, frame: PoseFrame) -> MetricValue:
         return MetricValue(

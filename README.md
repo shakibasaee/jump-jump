@@ -109,7 +109,8 @@ versioned package resources and can be replaced with an external directory via
 - [Security policy](SECURITY.md)
 - [Release checklist](docs/release-checklist.md)
 - [Phase 1 baseline and evaluation protocol](docs/phase-1-baseline.md)
-- [15-day sprint completion](docs/day-15-production-readiness.md)
+- [Phase 2 probabilistic analysis foundation](docs/phase-2-foundation.md)
+- [Historical implementation diary](docs/archive/README.md)
 
 ## Important limitations
 

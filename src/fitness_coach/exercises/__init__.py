@@ -36,6 +36,10 @@ from fitness_coach.exercises.registry import (
     InvalidAnalyzerError,
     UnknownExerciseError,
 )
+from fitness_coach.exercises.temporal import (
+    RepetitionSegmenter,
+    TemporalPhaseEstimator,
+)
 
 __all__ = [
     "EXERCISE_ENTRY_POINT_GROUP",
@@ -58,7 +62,9 @@ __all__ = [
     "PluginLoadError",
     "QualityEvaluator",
     "RepSegmenter",
+    "RepetitionSegmenter",
     "StagedTemporalAnalyzer",
+    "TemporalPhaseEstimator",
     "TransitionSpec",
     "UnknownExerciseError",
     "load_entrypoint_plugins",

@@ -67,6 +67,16 @@ def test_phase_and_analysis_result_enforce_chronology() -> None:
     assert result.phase is phase
     with pytest.raises(ValueError, match="after the analyzed frame"):
         AnalysisResult(frame_timestamp_ms=99, phase=phase)
+    with pytest.raises(ValueError, match="end_to_end_latency_ms"):
+        AnalysisResult(frame_timestamp_ms=100, end_to_end_latency_ms=-1)
+    with pytest.raises(ValueError, match="confidence"):
+        ExercisePhase(
+            exercise_id="squat",
+            phase_id="standing",
+            entered_at_ms=0,
+            sequence_index=0,
+            confidence=1.1,
+        )
 
 
 @pytest.mark.parametrize(

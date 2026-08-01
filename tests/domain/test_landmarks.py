@@ -5,6 +5,9 @@ from dataclasses import FrozenInstanceError
 import pytest
 
 from fitness_coach.domain import (
+    CoordinateSpace,
+    EstimatorMetadata,
+    InferenceDevice,
     Landmark,
     LandmarkName,
     MissingLandmarksError,
@@ -66,6 +69,37 @@ def test_pose_frame_rejects_invalid_identity_and_mapping() -> None:
         PoseFrame(
             timestamp_ms=0,
             landmarks={LandmarkName.LEFT_HIP: landmark(LandmarkName.RIGHT_HIP)},
+        )
+
+
+def test_pose_frame_carries_validated_estimator_metadata() -> None:
+    metadata = EstimatorMetadata(
+        model_name="pose",
+        model_version="1",
+        model_checksum="abc",
+        coordinate_space=CoordinateSpace.NORMALIZED_IMAGE,
+        image_width=1280,
+        image_height=720,
+        mirrored=True,
+        inference_device=InferenceDevice.WEBGL,
+    )
+    frame = PoseFrame(timestamp_ms=0, landmarks={}, estimator=metadata)
+    assert frame.estimator is metadata
+    with pytest.raises(ValueError, match="dimensions"):
+        EstimatorMetadata(
+            model_name="pose",
+            model_version="1",
+            coordinate_space=CoordinateSpace.NORMALIZED_IMAGE,
+            image_width=0,
+            image_height=720,
+            mirrored=False,
+        )
+    with pytest.raises(ValueError, match="coordinate space"):
+        PoseFrame(
+            timestamp_ms=0,
+            landmarks={},
+            coordinate_space=CoordinateSpace.WORLD,
+            estimator=metadata,
         )
 
 

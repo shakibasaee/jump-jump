@@ -3,7 +3,7 @@
 import pytest
 
 from fitness_coach.domain import Landmark, LandmarkName, PoseFrame
-from fitness_coach.landmarks import LandmarkSmoother
+from fitness_coach.landmarks import AdaptiveLandmarkSmoother, LandmarkSmoother
 
 
 def pose(timestamp: int, x: float, *, track_id: str = "primary") -> PoseFrame:
@@ -76,3 +76,15 @@ def test_smoother_reset_one_or_all_tracks() -> None:
         smoother.update(pose(0, 20, track_id="b")).landmarks[LandmarkName.LEFT_HIP].x
         == 20
     )
+
+
+def test_adaptive_smoother_uses_confidence_and_motion() -> None:
+    smoother = AdaptiveLandmarkSmoother(minimum_alpha=0.2, maximum_alpha=0.8)
+    assert smoother.update(pose(0, 0)).landmarks[LandmarkName.LEFT_HIP].x == 0
+
+    updated = smoother.update(pose(100, 0.1))
+    assert updated.landmarks[LandmarkName.LEFT_HIP].x == pytest.approx(0.08)
+    with pytest.raises(ValueError, match="timestamps"):
+        smoother.update(pose(100, 0.2))
+    with pytest.raises(ValueError, match="adaptive alpha"):
+        AdaptiveLandmarkSmoother(minimum_alpha=0)
