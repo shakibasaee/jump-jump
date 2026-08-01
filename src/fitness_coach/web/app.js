@@ -604,7 +604,7 @@ class WorkoutApp {
     for (const event of result.events) {
       if (event.event_type === "repetition") {
         this.repetitions = event.repetition_index;
-        const score = Math.max(1, Math.min(3, Math.round(event.score || 1)));
+        const score = Math.max(1, Math.min(3, Math.round(event.heuristic_form_score || 1)));
         const quality = this.qualityLabel(score);
         this.repScores.push(score);
         $("rep-count").textContent = String(this.repetitions);
@@ -713,7 +713,7 @@ class WorkoutApp {
     $("summary-reps").textContent = String(summary.repetitions);
     $("summary-duration").textContent = this.formatTime(summary.duration_ms || 0);
     $("summary-sets").textContent = String(summary.sets);
-    const averageScore = summary.values.find((value) => value.name === "average_rep_score")?.value
+    const averageScore = summary.values.find((value) => value.name === "average_heuristic_form_score")?.value
       ?? (this.repScores.length ? this.repScores.reduce((total, score) => total + score, 0) / this.repScores.length : null);
     $("summary-score").textContent = averageScore === null ? "—" : `${averageScore.toFixed(1)} / 3`;
     $("summary-subtitle").textContent = `${EXERCISES[this.exerciseId].title} session · ${summary.repetitions} repetitions completed.`;

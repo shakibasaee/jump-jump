@@ -271,7 +271,7 @@ class VerticalJumpAnalyzer:
                     self._rep_segmenter.complete(
                         timestamp_ms=frame.timestamp_ms,
                         duration_ms=duration_ms,
-                        score=float(self._last_score),
+                        heuristic_form_score=float(self._last_score),
                         confidence=self._last_pose_confidence,
                     ),
                 )
@@ -392,9 +392,7 @@ class VerticalJumpAnalyzer:
             self._phase_estimator.sequence_index += 1
 
     def _phase(self) -> ExercisePhase:
-        return self._phase_estimator.snapshot(
-            confidence=self._last_pose_confidence
-        )
+        return self._phase_estimator.snapshot(confidence=self._last_pose_confidence)
 
     def _result(
         self,

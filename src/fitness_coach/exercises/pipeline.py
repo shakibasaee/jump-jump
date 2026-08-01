@@ -10,37 +10,39 @@ from fitness_coach.domain.exercise import AbstentionReason, ExercisePhase
 from fitness_coach.domain.metrics import MetricValue
 
 FeaturesT = TypeVar("FeaturesT")
+FeaturesOutT = TypeVar("FeaturesOutT", covariant=True)
+FeaturesInT = TypeVar("FeaturesInT", contravariant=True)
 
 
-class FeatureExtractor(Protocol[FeaturesT]):
-    def extract(self, frame: PoseFrame) -> FeaturesT: ...
+class FeatureExtractor(Protocol[FeaturesOutT]):
+    def extract(self, frame: PoseFrame) -> FeaturesOutT: ...
 
 
-class PhaseEstimator(Protocol[FeaturesT]):
-    def update(self, features: FeaturesT, timestamp_ms: int) -> ExercisePhase: ...
+class PhaseEstimator(Protocol[FeaturesInT]):
+    def update(self, features: FeaturesInT, timestamp_ms: int) -> ExercisePhase: ...
 
     def reset(self) -> None: ...
 
 
-class RepSegmenter(Protocol[FeaturesT]):
+class RepSegmenter(Protocol[FeaturesInT]):
     def update(
-        self, features: FeaturesT, phase: ExercisePhase, timestamp_ms: int
+        self, features: FeaturesInT, phase: ExercisePhase, timestamp_ms: int
     ) -> tuple[RepEvent, ...]: ...
 
     def reset(self) -> None: ...
 
 
-class QualityEvaluator(Protocol[FeaturesT]):
+class QualityEvaluator(Protocol[FeaturesInT]):
     def evaluate(
-        self, features: FeaturesT, phase: ExercisePhase
+        self, features: FeaturesInT, phase: ExercisePhase
     ) -> tuple[MetricValue, ...]: ...
 
     def reset(self) -> None: ...
 
 
-class FeedbackGenerator(Protocol[FeaturesT]):
+class FeedbackGenerator(Protocol[FeaturesInT]):
     def generate(
-        self, features: FeaturesT, phase: ExercisePhase
+        self, features: FeaturesInT, phase: ExercisePhase
     ) -> tuple[FeedbackEvent, ...]: ...
 
     def reset(self) -> None: ...

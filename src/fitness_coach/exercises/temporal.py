@@ -56,7 +56,7 @@ class RepetitionSegmenter:
         *,
         timestamp_ms: int,
         duration_ms: int,
-        score: float | None,
+        heuristic_form_score: float | None,
         confidence: float,
     ) -> RepEvent:
         self.count += 1
@@ -65,7 +65,7 @@ class RepetitionSegmenter:
             repetition_index=self.count,
             timestamp_ms=timestamp_ms,
             duration_ms=duration_ms,
-            score=score,
+            heuristic_form_score=heuristic_form_score,
             confidence=confidence,
         )
 

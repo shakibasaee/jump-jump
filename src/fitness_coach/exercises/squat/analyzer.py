@@ -227,7 +227,7 @@ class SquatAnalyzer:
 
         features = self._feature_extractor.extract(frame)
         metrics = self._feature_metrics(features, frame)
-        events = ()
+        events: tuple[RepEvent, ...] = ()
 
         if self._phase_estimator.phase_id == PHASE_STANDING:
             if features.mean_knee_angle >= self.config.standing_knee_angle:
@@ -400,7 +400,7 @@ class SquatAnalyzer:
                 self._rep_segmenter.complete(
                     timestamp_ms=timestamp_ms,
                     duration_ms=duration_ms,
-                    score=score,
+                    heuristic_form_score=score,
                     confidence=self._last_pose_confidence,
                 ),
             )
@@ -462,9 +462,7 @@ class SquatAnalyzer:
         self._phase_estimator.transition(phase_id, timestamp_ms)
 
     def _phase(self) -> ExercisePhase:
-        return self._phase_estimator.snapshot(
-            confidence=self._last_pose_confidence
-        )
+        return self._phase_estimator.snapshot(confidence=self._last_pose_confidence)
 
     def _result(
         self,

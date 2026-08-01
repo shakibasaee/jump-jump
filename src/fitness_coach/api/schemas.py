@@ -154,7 +154,7 @@ class RepEventResponse(ApiModel):
     repetition_index: int
     timestamp_ms: int
     duration_ms: int
-    score: float | None
+    heuristic_form_score: float | None
     confidence: float = Field(ge=0, le=1)
 
 
@@ -251,7 +251,7 @@ def analysis_response(result: AnalysisResult) -> AnalysisResponse:
                     repetition_index=event.repetition_index,
                     timestamp_ms=event.timestamp_ms,
                     duration_ms=event.duration_ms,
-                    score=event.score,
+                    heuristic_form_score=event.heuristic_form_score,
                     confidence=event.confidence,
                 )
             )

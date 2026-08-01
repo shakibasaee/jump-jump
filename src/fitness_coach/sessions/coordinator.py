@@ -213,17 +213,21 @@ class SessionCoordinator:
                     unit=MetricUnit.MILLISECONDS,
                 )
             )
-        scores = [rep.score for rep in self._reps if rep.score is not None]
+        scores = [
+            rep.heuristic_form_score
+            for rep in self._reps
+            if rep.heuristic_form_score is not None
+        ]
         if scores:
             values.extend(
                 (
                     MetricValue(
-                        name="average_rep_score",
+                        name="average_heuristic_form_score",
                         value=statistics.fmean(scores),
                         unit=MetricUnit.SCORE,
                     ),
                     MetricValue(
-                        name="best_rep_score",
+                        name="best_heuristic_form_score",
                         value=max(scores),
                         unit=MetricUnit.SCORE,
                     ),
@@ -240,11 +244,15 @@ class SessionCoordinator:
                 unit=MetricUnit.MILLISECONDS,
             )
         ]
-        scores = [rep.score for rep in reps if rep.score is not None]
+        scores = [
+            rep.heuristic_form_score
+            for rep in reps
+            if rep.heuristic_form_score is not None
+        ]
         if scores:
             values.append(
                 MetricValue(
-                    name="average_rep_score",
+                    name="average_heuristic_form_score",
                     value=statistics.fmean(scores),
                     unit=MetricUnit.SCORE,
                 )

@@ -11,7 +11,7 @@ def test_rep_event_accepts_scored_completed_repetition() -> None:
         repetition_index=1,
         timestamp_ms=1500,
         duration_ms=600,
-        score=75.0,
+        heuristic_form_score=75.0,
     )
 
     assert event.score == 75.0
@@ -24,8 +24,8 @@ def test_rep_event_accepts_scored_completed_repetition() -> None:
         ({"repetition_index": 0}, "repetition_index"),
         ({"timestamp_ms": -1}, "timestamp_ms"),
         ({"duration_ms": -1}, "duration_ms"),
-        ({"score": -0.1}, "score"),
-        ({"score": 100.1}, "score"),
+        ({"heuristic_form_score": -0.1}, "heuristic_form_score"),
+        ({"heuristic_form_score": 100.1}, "heuristic_form_score"),
     ],
 )
 def test_rep_event_rejects_invalid_data(

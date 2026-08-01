@@ -28,7 +28,7 @@ class RepEvent:
     repetition_index: int
     timestamp_ms: int
     duration_ms: int
-    score: float | None = None
+    heuristic_form_score: float | None = None
     confidence: float = 1.0
 
     def __post_init__(self) -> None:
@@ -37,9 +37,18 @@ class RepEvent:
             raise ValueError("repetition_index must be at least 1")
         require_non_negative(self.timestamp_ms, "timestamp_ms")
         require_non_negative(self.duration_ms, "duration_ms")
-        if self.score is not None and not 0.0 <= self.score <= 100.0:
-            raise ValueError("score must be between 0 and 100")
+        if (
+            self.heuristic_form_score is not None
+            and not 0.0 <= self.heuristic_form_score <= 100.0
+        ):
+            raise ValueError("heuristic_form_score must be between 0 and 100")
         require_probability(self.confidence, "confidence")
+
+    @property
+    def score(self) -> float | None:
+        """Compatibility alias; new transports emit ``heuristic_form_score``."""
+
+        return self.heuristic_form_score
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

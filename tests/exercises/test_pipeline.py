@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from fitness_coach.domain import (
     AbstentionReason,
     ExercisePhase,
+    FeedbackEvent,
     MetricValue,
     PoseFrame,
     RepEvent,
@@ -12,28 +13,57 @@ from fitness_coach.domain import (
 from fitness_coach.exercises import StagedTemporalAnalyzer
 
 
-@dataclass
-class Stage:
-    resets: int = 0
-
+class Extractor:
     def extract(self, frame: PoseFrame) -> int:
         return frame.timestamp_ms
 
-    def update(self, *_: object) -> ExercisePhase | tuple[RepEvent, ...]:
-        if len(_) == 2:
-            return ExercisePhase(
-                exercise_id="test",
-                phase_id="ready",
-                entered_at_ms=int(_[1]),
-                sequence_index=0,
-                confidence=0.8,
-            )
+
+@dataclass
+class Phase:
+    resets: int = 0
+
+    def update(self, _: int, timestamp_ms: int) -> ExercisePhase:
+        return ExercisePhase(
+            exercise_id="test",
+            phase_id="ready",
+            entered_at_ms=timestamp_ms,
+            sequence_index=0,
+            confidence=0.8,
+        )
+
+    def reset(self) -> None:
+        self.resets += 1
+
+
+@dataclass
+class Reps:
+    resets: int = 0
+
+    def update(
+        self, _: int, phase: ExercisePhase, timestamp_ms: int
+    ) -> tuple[RepEvent, ...]:
         return ()
 
-    def evaluate(self, *_: object) -> tuple[MetricValue, ...]:
+    def reset(self) -> None:
+        self.resets += 1
+
+
+@dataclass
+class Quality:
+    resets: int = 0
+
+    def evaluate(self, _: int, phase: ExercisePhase) -> tuple[MetricValue, ...]:
         return (MetricValue(name="quality", value=1, confidence=0.7),)
 
-    def generate(self, *_: object) -> tuple[()]:
+    def reset(self) -> None:
+        self.resets += 1
+
+
+@dataclass
+class Feedback:
+    resets: int = 0
+
+    def generate(self, _: int, phase: ExercisePhase) -> tuple[FeedbackEvent, ...]:
         return ()
 
     def reset(self) -> None:
@@ -49,14 +79,17 @@ class Policy:
 
 
 def test_staged_pipeline_runs_and_abstains() -> None:
-    stages = [Stage() for _ in range(5)]
+    phase = Phase()
+    reps = Reps()
+    quality = Quality()
+    feedback = Feedback()
     policy = Policy()
     analyzer = StagedTemporalAnalyzer(
-        feature_extractor=stages[0],
-        phase_estimator=stages[1],
-        rep_segmenter=stages[2],
-        quality_evaluator=stages[3],
-        feedback_generator=stages[4],
+        feature_extractor=Extractor(),
+        phase_estimator=phase,
+        rep_segmenter=reps,
+        quality_evaluator=quality,
+        feedback_generator=feedback,
         abstention_policy=policy,
     )
     result = analyzer.process(PoseFrame(timestamp_ms=10, landmarks={}))
@@ -66,4 +99,4 @@ def test_staged_pipeline_runs_and_abstains() -> None:
     policy.reason = AbstentionReason.CROPPING
     assert analyzer.process(PoseFrame(timestamp_ms=20, landmarks={})).abstention_reason
     analyzer.reset()
-    assert [stage.resets for stage in stages[1:]] == [1, 1, 1, 1]
+    assert [phase.resets, reps.resets, quality.resets, feedback.resets] == [1, 1, 1, 1]
