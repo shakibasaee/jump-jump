@@ -47,6 +47,7 @@ class MetricValue:
     unit: MetricUnit = MetricUnit.UNITLESS
     timestamp_ms: int | None = None
     side: BodySide | None = None
+    confidence: float = 1.0
     tags: Mapping[str, str] = MappingProxyType({})
 
     def __post_init__(self) -> None:
@@ -55,6 +56,7 @@ class MetricValue:
             raise ValueError("value must be finite")
         if self.timestamp_ms is not None:
             require_non_negative(self.timestamp_ms, "timestamp_ms")
+        require_probability(self.confidence, "confidence")
         copied_tags = dict(self.tags)
         for key, value in copied_tags.items():
             require_non_empty(key, "tag key")

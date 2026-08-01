@@ -32,6 +32,7 @@ class LandmarkGateResult:
     missing: frozenset[LandmarkName] = frozenset()
     low_visibility: frozenset[LandmarkName] = frozenset()
     low_presence: frozenset[LandmarkName] = frozenset()
+    confidence: float = 1.0
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "missing", frozenset(self.missing))
@@ -40,6 +41,7 @@ class LandmarkGateResult:
         has_rejections = bool(self.missing or self.low_visibility or self.low_presence)
         if self.accepted == has_rejections:
             raise ValueError("accepted must be the inverse of all rejection reasons")
+        require_probability(self.confidence, "confidence")
 
 
 class LandmarkGate:
@@ -71,9 +73,21 @@ class LandmarkGate:
             if frame.landmarks[name].presence < self.policy.minimum_presence
         )
         accepted = not (missing or low_visibility or low_presence)
+        confidence = (
+            0.0
+            if missing
+            else min(
+                min(
+                    frame.landmarks[name].visibility,
+                    frame.landmarks[name].presence,
+                )
+                for name in self.policy.required_landmarks
+            )
+        )
         return LandmarkGateResult(
             accepted=accepted,
             missing=missing,
             low_visibility=low_visibility,
             low_presence=low_presence,
+            confidence=confidence,
         )

@@ -14,6 +14,15 @@ from fitness_coach.exercises.loader import (
     load_exercise_directory,
     load_exercise_spec,
 )
+from fitness_coach.exercises.pipeline import (
+    AbstentionPolicy,
+    FeatureExtractor,
+    FeedbackGenerator,
+    PhaseEstimator,
+    QualityEvaluator,
+    RepSegmenter,
+    StagedTemporalAnalyzer,
+)
 from fitness_coach.exercises.plugins import (
     EXERCISE_ENTRY_POINT_GROUP,
     ExercisePlugin,
@@ -30,6 +39,7 @@ from fitness_coach.exercises.registry import (
 
 __all__ = [
     "EXERCISE_ENTRY_POINT_GROUP",
+    "AbstentionPolicy",
     "AnalyzerFactory",
     "ConditionOperator",
     "ConditionSpec",
@@ -38,11 +48,17 @@ __all__ = [
     "ExercisePlugin",
     "ExerciseRegistry",
     "ExerciseSpec",
+    "FeatureExtractor",
+    "FeedbackGenerator",
     "FeedbackRuleSpec",
     "InvalidAnalyzerError",
     "MetricSpec",
+    "PhaseEstimator",
     "PhaseSpec",
     "PluginLoadError",
+    "QualityEvaluator",
+    "RepSegmenter",
+    "StagedTemporalAnalyzer",
     "TransitionSpec",
     "UnknownExerciseError",
     "load_entrypoint_plugins",

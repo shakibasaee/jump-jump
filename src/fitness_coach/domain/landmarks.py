@@ -58,6 +58,39 @@ class CoordinateSpace(StrEnum):
     WORLD = "world"
 
 
+class InferenceDevice(StrEnum):
+    """Execution device used by the pose estimator."""
+
+    CPU = "cpu"
+    GPU = "gpu"
+    WEBGL = "webgl"
+    UNKNOWN = "unknown"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EstimatorMetadata:
+    """Traceable estimator and image context attached to a pose frame."""
+
+    model_name: str
+    model_version: str
+    coordinate_space: CoordinateSpace
+    image_width: int
+    image_height: int
+    mirrored: bool
+    inference_device: InferenceDevice = InferenceDevice.UNKNOWN
+    landmark_schema_version: str = "mediapipe-pose-33-v1"
+    model_checksum: str | None = None
+
+    def __post_init__(self) -> None:
+        require_non_empty(self.model_name, "model_name")
+        require_non_empty(self.model_version, "model_version")
+        require_non_empty(self.landmark_schema_version, "landmark_schema_version")
+        if self.model_checksum is not None:
+            require_non_empty(self.model_checksum, "model_checksum")
+        if self.image_width < 1 or self.image_height < 1:
+            raise ValueError("image dimensions must be positive")
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Landmark:
     """One named 3D landmark with estimator confidence values."""
@@ -103,10 +136,16 @@ class PoseFrame:
     landmarks: Mapping[LandmarkName, Landmark]
     coordinate_space: CoordinateSpace = CoordinateSpace.NORMALIZED_IMAGE
     track_id: str = "primary"
+    estimator: EstimatorMetadata | None = None
 
     def __post_init__(self) -> None:
         require_non_negative(self.timestamp_ms, "timestamp_ms")
         require_non_empty(self.track_id, "track_id")
+        if (
+            self.estimator is not None
+            and self.estimator.coordinate_space is not self.coordinate_space
+        ):
+            raise ValueError("estimator coordinate space must match pose frame")
         copied = dict(self.landmarks)
         for name, landmark in copied.items():
             if name is not landmark.name:

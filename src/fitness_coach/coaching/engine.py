@@ -57,6 +57,9 @@ class FeedbackRuleEngine:
 
         phase_id = None if result.phase is None else result.phase.phase_id
         metrics = {metric.name: metric.value for metric in result.metrics}
+        metric_confidence = {
+            metric.name: metric.confidence for metric in result.metrics
+        }
         candidates: list[tuple[FeedbackRuleSpec, FeedbackEvent]] = []
         for rule in self._rules:
             state = self._states[rule.rule_id]
@@ -86,6 +89,15 @@ class FeedbackRuleEngine:
                         severity=rule.severity,
                         timestamp_ms=timestamp_ms,
                         context=context,
+                        confidence=min(
+                            (
+                                metric_confidence[condition.metric]
+                                for condition in rule.conditions
+                            ),
+                            default=(
+                                1.0 if result.phase is None else result.phase.confidence
+                            ),
+                        ),
                     ),
                 )
             )

@@ -1,3 +1,5 @@
+import { framingStatus } from "/assets/framing.js";
+
 const MEDIAPIPE_VERSION = "0.10.35";
 const MEDIAPIPE_SOURCES = [
   {
@@ -22,6 +24,7 @@ const LANDMARK_NAMES = [
 ];
 
 const REQUIRED_LANDMARKS = [11, 12, 23, 24, 25, 26, 27, 28];
+const REQUIRED_READY_FRAMES = 12;
 const POSE_CONNECTIONS = [
   [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24],
   [23, 24], [23, 25], [25, 27], [27, 29], [29, 31], [24, 26], [26, 28],
@@ -91,13 +94,15 @@ class ApiClient {
     });
   }
 
-  analyze(sessionId, timestampMs, landmarks) {
+  analyze(sessionId, timestampMs, landmarks, estimator) {
+    const startedAt = performance.now();
     return this.request(`/v1/sessions/${sessionId}/frames`, {
       method: "POST",
       body: JSON.stringify({
         timestamp_ms: timestampMs,
         coordinate_space: "normalized_image",
         track_id: "primary",
+        estimator,
         landmarks: landmarks.map((landmark, index) => ({
           name: LANDMARK_NAMES[index],
           x: landmark.x,
@@ -107,7 +112,10 @@ class ApiClient {
           presence: landmark.presence ?? 1,
         })),
       }),
-    });
+    }).then((result) => ({
+      ...result,
+      end_to_end_latency_ms: performance.now() - startedAt,
+    }));
   }
 
   finishSession(sessionId, endedAtMs) {
@@ -134,6 +142,7 @@ class PoseCamera {
     this.lastVideoTime = -1;
     this.lastDetectionAt = 0;
     this.frameTimes = [];
+    this.inferenceDevice = "unknown";
   }
 
   async initialize() {
@@ -153,9 +162,11 @@ class PoseCamera {
         };
         try {
           this.landmarker = await visionModule.PoseLandmarker.createFromOptions(vision, options);
+          this.inferenceDevice = "webgl";
         } catch (_gpuError) {
           options.baseOptions = { modelAssetPath: POSE_MODEL, delegate: "CPU" };
           this.landmarker = await visionModule.PoseLandmarker.createFromOptions(vision, options);
+          this.inferenceDevice = "cpu";
         }
         return;
       } catch (error) {
@@ -422,9 +433,11 @@ class WorkoutApp {
       await this.populateCameras();
       this.state = "preview";
       this.readyFrames = 0;
-      this.setCameraMessage("Step into the guide", "Keep your shoulders, hips, knees and feet visible.", false, false);
+      this.setCameraMessage("Camera ready", "Select Start workout, then move into the guide.", false, false);
+      $("start-button").disabled = false;
+      $("start-button").textContent = "Start workout";
       $("live-status").innerHTML = "<span></span>Camera ready";
-      this.toast("Camera ready", "Step back until your full body fits inside the guide.");
+      this.toast("Camera ready", "Start positioning whenever you are ready.");
     } catch (error) {
       this.state = "error";
       const denied = error?.name === "NotAllowedError";
@@ -466,18 +479,25 @@ class WorkoutApp {
     );
 
     if (this.state === "preview") {
-      this.readyFrames = reliable ? Math.min(12, this.readyFrames + 1) : 0;
-      const percent = Math.round((this.readyFrames / 12) * 100);
-      $("pose-confidence").textContent = reliable ? `Body framing ${percent}%` : "Step back · Keep feet visible";
-      if (this.readyFrames >= 12) {
-        $("camera-message").classList.add("hidden");
-        $("start-button").disabled = false;
-        $("start-button").textContent = "Start live workout";
-        $("pose-confidence").textContent = "Full body detected";
-      } else {
-        $("camera-message").classList.add("hidden");
-        $("start-button").disabled = true;
-        $("start-button").textContent = "Stand in frame";
+      $("pose-confidence").textContent = reliable
+        ? "Camera ready · Select Start workout"
+        : "Camera ready · Positioning comes next";
+      return;
+    }
+
+    if (this.state === "positioning") {
+      const framing = framingStatus(landmarks);
+      this.readyFrames = framing.ready
+        ? Math.min(REQUIRED_READY_FRAMES, this.readyFrames + 1)
+        : 0;
+      const percent = Math.round((this.readyFrames / REQUIRED_READY_FRAMES) * 100);
+      $("pose-confidence").textContent = framing.ready
+        ? `Hold position · ${percent}%`
+        : framing.message;
+      if (this.readyFrames >= REQUIRED_READY_FRAMES) {
+        this.state = "starting";
+        $("pose-confidence").textContent = "Position confirmed";
+        void this.startActiveSession();
       }
       return;
     }
@@ -487,11 +507,22 @@ class WorkoutApp {
     if (this.state === "active" && reliable) this.sendFrame(landmarks);
   };
 
-  async beginSession() {
-    if (this.state !== "preview" || this.readyFrames < 12) return;
+  beginSession() {
+    if (this.state !== "preview") return;
     this.ensureAudio();
-    this.sessionId = crypto.randomUUID?.() || `session-${Date.now()}`;
+    this.state = "positioning";
+    this.readyFrames = 0;
     $("start-button").disabled = true;
+    $("start-button").textContent = "Positioning…";
+    $("camera-message").classList.add("hidden");
+    $("live-status").className = "live-status";
+    $("live-status").innerHTML = "<span></span>Positioning";
+    $("pose-confidence").textContent = "Step into view · Show your full body";
+    this.speak("Step into view and position your full body inside the guide");
+  }
+
+  async startActiveSession() {
+    this.sessionId = crypto.randomUUID?.() || `session-${Date.now()}`;
     $("start-button").textContent = "Starting…";
     try {
       await this.api.startSession(this.exerciseId, this.sessionId);
@@ -519,12 +550,13 @@ class WorkoutApp {
       $("camera-select").disabled = true;
       this.timerHandle = window.setInterval(() => this.updateTimer(), 250);
       this.speak("Workout started");
-      this.toast("Workout started", "Move at your own pace. Stop if you feel pain.");
+      this.toast("Workout started", "Your position is set and analysis is active.");
     } catch (error) {
       this.sessionId = null;
       this.state = "preview";
       $("start-button").disabled = false;
-      $("start-button").textContent = "Start live workout";
+      $("start-button").textContent = "Try positioning again";
+      $("live-status").innerHTML = "<span></span>Camera ready";
       this.toast("Could not start workout", error.message, "error");
     }
   }
@@ -533,7 +565,23 @@ class WorkoutApp {
     const timestamp = this.activeElapsed();
     if (timestamp - this.lastSentAt < 100 || this.pendingAnalysis) return;
     this.lastSentAt = timestamp;
-    this.pendingAnalysis = this.api.analyze(this.sessionId, Math.max(1, timestamp), landmarks)
+    const estimator = {
+      model_name: "MediaPipe Pose Landmarker Lite",
+      model_version: MEDIAPIPE_VERSION,
+      model_checksum: null,
+      coordinate_space: "normalized_image",
+      image_width: this.poseCamera.video.videoWidth,
+      image_height: this.poseCamera.video.videoHeight,
+      mirrored: this.mirrorEnabled,
+      inference_device: this.poseCamera.inferenceDevice,
+      landmark_schema_version: "mediapipe-pose-33-v1",
+    };
+    this.pendingAnalysis = this.api.analyze(
+      this.sessionId,
+      Math.max(1, timestamp),
+      landmarks,
+      estimator,
+    )
       .then((result) => this.handleAnalysis(result))
       .catch((error) => {
         this.setFeedback("Analysis interrupted", error.message, "error");
@@ -542,10 +590,15 @@ class WorkoutApp {
   }
 
   handleAnalysis(result) {
+    if (typeof result.end_to_end_latency_ms === "number") {
+      $("latency-value").textContent = `${Math.round(result.end_to_end_latency_ms)} ms`;
+    }
     if (result.phase?.phase_id) $("phase-value").textContent = this.humanize(result.phase.phase_id);
     const metrics = Object.fromEntries(result.metrics.map((metric) => [metric.name, metric.value]));
     if (typeof metrics.knee_symmetry_score === "number") this.latestFormScore = Math.round(metrics.knee_symmetry_score);
-    if (typeof metrics.jump_score === "number") this.latestFormScore = Math.round((metrics.jump_score / 3) * 100);
+    if (typeof metrics.heuristic_form_score === "number") {
+      this.latestFormScore = Math.round((metrics.heuristic_form_score / 3) * 100);
+    }
     $("form-score").textContent = this.latestFormScore === null ? "—" : `${this.latestFormScore}%`;
 
     for (const event of result.events) {
@@ -744,6 +797,7 @@ class WorkoutApp {
     $("calories-value").textContent = "—";
     $("elapsed-time").textContent = "00:00";
     $("metric-time").textContent = "00:00";
+    $("latency-value").textContent = "—";
     this.updateProgress();
     this.setFeedback("You’re in frame", this.exerciseId === "vertical_jump" ? "Stand still while the jump baseline calibrates." : "Begin when you feel ready.");
   }

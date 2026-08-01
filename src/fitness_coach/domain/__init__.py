@@ -2,13 +2,17 @@
 
 from fitness_coach.domain.events import FeedbackEvent, FeedbackSeverity, RepEvent
 from fitness_coach.domain.exercise import (
+    AbstentionReason,
     AnalysisResult,
     ExerciseAnalyzer,
     ExerciseDefinition,
     ExercisePhase,
+    TemporalAnalyzer,
 )
 from fitness_coach.domain.landmarks import (
     CoordinateSpace,
+    EstimatorMetadata,
+    InferenceDevice,
     Landmark,
     LandmarkName,
     MissingLandmarksError,
@@ -24,14 +28,17 @@ from fitness_coach.domain.metrics import (
 from fitness_coach.domain.sessions import SessionRecord, SetSummary
 
 __all__ = [
+    "AbstentionReason",
     "AnalysisResult",
     "BodySide",
     "CoordinateSpace",
+    "EstimatorMetadata",
     "ExerciseAnalyzer",
     "ExerciseDefinition",
     "ExercisePhase",
     "FeedbackEvent",
     "FeedbackSeverity",
+    "InferenceDevice",
     "JointAngle",
     "Landmark",
     "LandmarkName",
@@ -43,4 +50,5 @@ __all__ = [
     "SessionMetrics",
     "SessionRecord",
     "SetSummary",
+    "TemporalAnalyzer",
 ]

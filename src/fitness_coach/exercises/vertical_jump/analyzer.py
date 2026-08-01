@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from fitness_coach.biomechanics import signed_vertical_displacement
 from fitness_coach.domain import (
+    AbstentionReason,
     AnalysisResult,
     ExerciseDefinition,
     ExercisePhase,
@@ -173,6 +174,7 @@ class VerticalJumpAnalyzer:
         self._track_id: str | None = None
         self._last_timestamp_ms: int | None = None
         self._tracking_lost = False
+        self._last_pose_confidence = 0.0
 
     @property
     def definition(self) -> ExerciseDefinition:
@@ -198,6 +200,7 @@ class VerticalJumpAnalyzer:
             self._phase_entered_at_ms = frame.timestamp_ms
 
         gate_result = self._gate.evaluate(frame)
+        self._last_pose_confidence = gate_result.confidence
         tracking_state = self._tracking.update(
             track_id=frame.track_id,
             timestamp_ms=frame.timestamp_ms,
@@ -217,6 +220,7 @@ class VerticalJumpAnalyzer:
                         timestamp_ms=frame.timestamp_ms,
                     ),
                 ),
+                abstention_reason=AbstentionReason.LOW_CONFIDENCE,
             )
 
         if tracking_state is TrackingState.RECOVERED:
@@ -256,6 +260,7 @@ class VerticalJumpAnalyzer:
                         timestamp_ms=frame.timestamp_ms,
                         duration_ms=duration_ms,
                         score=float(self._last_score),
+                        confidence=self._last_pose_confidence,
                     ),
                 )
                 metrics.append(
@@ -287,6 +292,7 @@ class VerticalJumpAnalyzer:
         self._repetition_count = 0
         self._last_score = None
         self._tracking_lost = False
+        self._last_pose_confidence = 0.0
         self._phase_sequence = 0
         self._phase_entered_at_ms = None
         self._recalibrate(0, increment_sequence=False)
@@ -374,6 +380,7 @@ class VerticalJumpAnalyzer:
             value=value,
             unit=MetricUnit.NORMALIZED,
             timestamp_ms=frame.timestamp_ms,
+            confidence=self._last_pose_confidence,
         )
 
     def _transition(self, phase_id: str, timestamp_ms: int) -> None:
@@ -403,6 +410,7 @@ class VerticalJumpAnalyzer:
             phase_id=self._phase_id,
             entered_at_ms=self._phase_entered_at_ms,
             sequence_index=self._phase_sequence,
+            confidence=self._last_pose_confidence,
         )
 
     def _result(
@@ -411,10 +419,12 @@ class VerticalJumpAnalyzer:
         *,
         metrics: tuple[MetricValue, ...] = (),
         events: tuple[RepEvent, ...] = (),
+        abstention_reason: AbstentionReason | None = None,
     ) -> AnalysisResult:
         return AnalysisResult(
             frame_timestamp_ms=timestamp_ms,
             phase=self._phase(),
             metrics=metrics,
             events=events,
+            abstention_reason=abstention_reason,
         )

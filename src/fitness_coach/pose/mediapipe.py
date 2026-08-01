@@ -1,5 +1,6 @@
 """MediaPipe Tasks Pose Landmarker adapter."""
 
+import hashlib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from importlib import import_module
@@ -9,7 +10,14 @@ from typing import Protocol, cast
 import numpy as np
 import numpy.typing as npt
 
-from fitness_coach.domain import CoordinateSpace, Landmark, LandmarkName, PoseFrame
+from fitness_coach.domain import (
+    CoordinateSpace,
+    EstimatorMetadata,
+    InferenceDevice,
+    Landmark,
+    LandmarkName,
+    PoseFrame,
+)
 from fitness_coach.domain._validation import require_probability
 from fitness_coach.pose.base import (
     EstimatorCapabilities,
@@ -66,6 +74,10 @@ class MediaPipePoseEstimator:
         task: _PoseTask,
         image_factory: Callable[[npt.NDArray[np.uint8]], object],
         max_poses: int = 1,
+        model_name: str = "MediaPipe Pose Landmarker",
+        model_version: str = "unknown",
+        model_checksum: str | None = None,
+        inference_device: InferenceDevice = InferenceDevice.UNKNOWN,
     ) -> None:
         if max_poses < 1:
             raise ValueError("max_poses must be at least 1")
@@ -73,6 +85,10 @@ class MediaPipePoseEstimator:
         self._image_factory = image_factory
         self._closed = False
         self._last_timestamp_ms: int | None = None
+        self._model_name = model_name
+        self._model_version = model_version
+        self._model_checksum = model_checksum
+        self._inference_device = inference_device
         self._capabilities = EstimatorCapabilities(
             backend="mediapipe_pose_landmarker",
             max_poses=max_poses,
@@ -116,6 +132,8 @@ class MediaPipePoseEstimator:
             task=task,
             image_factory=image_factory,
             max_poses=config.max_poses,
+            model_version="0.10.21",
+            model_checksum=hashlib.sha256(config.model_path.read_bytes()).hexdigest(),
         )
 
     @property
@@ -180,6 +198,16 @@ class MediaPipePoseEstimator:
                     landmarks=landmarks,
                     coordinate_space=CoordinateSpace.NORMALIZED_IMAGE,
                     track_id=track_id,
+                    estimator=EstimatorMetadata(
+                        model_name=self._model_name,
+                        model_version=self._model_version,
+                        model_checksum=self._model_checksum,
+                        coordinate_space=CoordinateSpace.NORMALIZED_IMAGE,
+                        image_width=int(frame.data.shape[1]),
+                        image_height=int(frame.data.shape[0]),
+                        mirrored=False,
+                        inference_device=self._inference_device,
+                    ),
                 )
             )
         return tuple(mapped)

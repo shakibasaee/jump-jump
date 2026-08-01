@@ -11,23 +11,36 @@ from fitness_coach.landmarks.normalization import (
     NormalizedPose,
     normalize_pose,
 )
-from fitness_coach.landmarks.smoothing import LandmarkSmoother
+from fitness_coach.landmarks.smoothing import AdaptiveLandmarkSmoother, LandmarkSmoother
 from fitness_coach.landmarks.tracking import (
     TrackingLossMonitor,
     TrackingLossPolicy,
     TrackingState,
 )
+from fitness_coach.landmarks.validation import (
+    JointConfidenceMask,
+    LandmarkPlausibilityChecker,
+    PlausibilityIssue,
+    confidence_mask,
+    interpolate_short_gaps,
+)
 
 __all__ = [
+    "AdaptiveLandmarkSmoother",
     "DegenerateBodyScaleError",
+    "JointConfidenceMask",
     "LandmarkGate",
     "LandmarkGatePolicy",
     "LandmarkGateResult",
+    "LandmarkPlausibilityChecker",
     "LandmarkSmoother",
     "NormalizedPoint",
     "NormalizedPose",
+    "PlausibilityIssue",
     "TrackingLossMonitor",
     "TrackingLossPolicy",
     "TrackingState",
+    "confidence_mask",
+    "interpolate_short_gaps",
     "normalize_pose",
 ]

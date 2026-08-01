@@ -5,7 +5,11 @@ from dataclasses import dataclass
 from enum import StrEnum
 from types import MappingProxyType
 
-from fitness_coach.domain._validation import require_non_empty, require_non_negative
+from fitness_coach.domain._validation import (
+    require_non_empty,
+    require_non_negative,
+    require_probability,
+)
 
 
 class FeedbackSeverity(StrEnum):
@@ -25,6 +29,7 @@ class RepEvent:
     timestamp_ms: int
     duration_ms: int
     score: float | None = None
+    confidence: float = 1.0
 
     def __post_init__(self) -> None:
         require_non_empty(self.exercise_id, "exercise_id")
@@ -34,6 +39,7 @@ class RepEvent:
         require_non_negative(self.duration_ms, "duration_ms")
         if self.score is not None and not 0.0 <= self.score <= 100.0:
             raise ValueError("score must be between 0 and 100")
+        require_probability(self.confidence, "confidence")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -46,12 +52,14 @@ class FeedbackEvent:
     severity: FeedbackSeverity
     timestamp_ms: int
     context: Mapping[str, float] = MappingProxyType({})
+    confidence: float = 1.0
 
     def __post_init__(self) -> None:
         require_non_empty(self.exercise_id, "exercise_id")
         require_non_empty(self.rule_id, "rule_id")
         require_non_empty(self.message, "message")
         require_non_negative(self.timestamp_ms, "timestamp_ms")
+        require_probability(self.confidence, "confidence")
         object.__setattr__(self, "context", MappingProxyType(dict(self.context)))
 
 

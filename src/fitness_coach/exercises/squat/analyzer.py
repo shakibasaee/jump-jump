@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from fitness_coach.biomechanics import angle_degrees, cadence, distance, symmetry_score
 from fitness_coach.domain import (
+    AbstentionReason,
     AnalysisResult,
     ExerciseDefinition,
     ExercisePhase,
@@ -185,6 +186,7 @@ class SquatAnalyzer:
         self._track_id: str | None = None
         self._last_timestamp_ms: int | None = None
         self._tracking_lost = False
+        self._last_pose_confidence = 0.0
 
     @property
     def definition(self) -> ExerciseDefinition:
@@ -208,6 +210,7 @@ class SquatAnalyzer:
             self._session_started_at_ms = frame.timestamp_ms
 
         gate_result = self._gate.evaluate(frame)
+        self._last_pose_confidence = gate_result.confidence
         tracking_state = self._tracking.update(
             track_id=frame.track_id,
             timestamp_ms=frame.timestamp_ms,
@@ -220,6 +223,7 @@ class SquatAnalyzer:
             return self._result(
                 frame.timestamp_ms,
                 metrics=(self._metric("pose_accepted", 0, MetricUnit.RATIO, frame),),
+                abstention_reason=AbstentionReason.LOW_CONFIDENCE,
             )
         if tracking_state is TrackingState.RECOVERED:
             self._tracking_lost = False
@@ -272,6 +276,7 @@ class SquatAnalyzer:
         self._track_id = None
         self._last_timestamp_ms = None
         self._tracking_lost = False
+        self._last_pose_confidence = 0.0
 
     def _validate_frame_identity(self, frame: PoseFrame) -> None:
         if self._track_id is None:
@@ -453,6 +458,7 @@ class SquatAnalyzer:
                     timestamp_ms=timestamp_ms,
                     duration_ms=duration_ms,
                     score=score,
+                    confidence=self._last_pose_confidence,
                 ),
             )
         self._clear_rep_state()
@@ -525,6 +531,7 @@ class SquatAnalyzer:
             value=value,
             unit=unit,
             timestamp_ms=frame.timestamp_ms,
+            confidence=self._last_pose_confidence,
         )
 
     def _transition(self, phase_id: str, timestamp_ms: int) -> None:
@@ -540,6 +547,7 @@ class SquatAnalyzer:
             phase_id=self._phase_id,
             entered_at_ms=self._phase_entered_at_ms,
             sequence_index=self._phase_sequence,
+            confidence=self._last_pose_confidence,
         )
 
     def _result(
@@ -548,10 +556,12 @@ class SquatAnalyzer:
         *,
         metrics: tuple[MetricValue, ...] = (),
         events: tuple[RepEvent, ...] = (),
+        abstention_reason: AbstentionReason | None = None,
     ) -> AnalysisResult:
         return AnalysisResult(
             frame_timestamp_ms=timestamp_ms,
             phase=self._phase(),
             metrics=metrics,
             events=events,
+            abstention_reason=abstention_reason,
         )

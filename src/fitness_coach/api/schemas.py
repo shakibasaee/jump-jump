@@ -7,9 +7,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from fitness_coach.domain import (
     AnalysisResult,
     CoordinateSpace,
+    EstimatorMetadata,
     ExerciseDefinition,
     FeedbackEvent,
     FeedbackSeverity,
+    InferenceDevice,
     Landmark,
     LandmarkName,
     MetricValue,
@@ -93,6 +95,7 @@ class PoseFrameRequest(ApiModel):
     landmarks: tuple[LandmarkRequest, ...] = Field(min_length=1)
     coordinate_space: CoordinateSpace = CoordinateSpace.NORMALIZED_IMAGE
     track_id: str = Field(default="primary", min_length=1)
+    estimator: "EstimatorMetadataRequest | None" = None
 
     @model_validator(mode="after")
     def validate_unique_landmarks(self) -> "PoseFrameRequest":
@@ -108,7 +111,23 @@ class PoseFrameRequest(ApiModel):
             landmarks=landmarks,
             coordinate_space=self.coordinate_space,
             track_id=self.track_id,
+            estimator=None if self.estimator is None else self.estimator.to_domain(),
         )
+
+
+class EstimatorMetadataRequest(ApiModel):
+    model_name: str = Field(min_length=1)
+    model_version: str = Field(min_length=1)
+    model_checksum: str | None = None
+    coordinate_space: CoordinateSpace
+    image_width: int = Field(gt=0)
+    image_height: int = Field(gt=0)
+    mirrored: bool
+    inference_device: InferenceDevice = InferenceDevice.UNKNOWN
+    landmark_schema_version: str = Field(default="mediapipe-pose-33-v1", min_length=1)
+
+    def to_domain(self) -> EstimatorMetadata:
+        return EstimatorMetadata(**self.model_dump())
 
 
 class PhaseResponse(ApiModel):
@@ -116,6 +135,7 @@ class PhaseResponse(ApiModel):
     phase_id: str
     entered_at_ms: int
     sequence_index: int
+    confidence: float = Field(ge=0, le=1)
 
 
 class MetricResponse(ApiModel):
@@ -124,6 +144,7 @@ class MetricResponse(ApiModel):
     unit: str
     timestamp_ms: int | None
     side: str | None
+    confidence: float = Field(ge=0, le=1)
     tags: dict[str, str]
 
 
@@ -134,6 +155,7 @@ class RepEventResponse(ApiModel):
     timestamp_ms: int
     duration_ms: int
     score: float | None
+    confidence: float = Field(ge=0, le=1)
 
 
 class FeedbackEventResponse(ApiModel):
@@ -144,6 +166,7 @@ class FeedbackEventResponse(ApiModel):
     severity: FeedbackSeverity
     timestamp_ms: int
     context: dict[str, float]
+    confidence: float = Field(ge=0, le=1)
 
 
 EventResponse = Annotated[
@@ -156,6 +179,8 @@ class AnalysisResponse(ApiModel):
     phase: PhaseResponse | None
     metrics: tuple[MetricResponse, ...]
     events: tuple[EventResponse, ...]
+    abstention_reason: str | None
+    end_to_end_latency_ms: float | None
 
 
 class SessionSummaryResponse(ApiModel):
@@ -200,6 +225,7 @@ def metric_response(metric: MetricValue) -> MetricResponse:
         unit=metric.unit.value,
         timestamp_ms=metric.timestamp_ms,
         side=None if metric.side is None else metric.side.value,
+        confidence=metric.confidence,
         tags=dict(metric.tags),
     )
 
@@ -213,6 +239,7 @@ def analysis_response(result: AnalysisResult) -> AnalysisResponse:
             phase_id=result.phase.phase_id,
             entered_at_ms=result.phase.entered_at_ms,
             sequence_index=result.phase.sequence_index,
+            confidence=result.phase.confidence,
         )
     )
     events: list[RepEventResponse | FeedbackEventResponse] = []
@@ -225,6 +252,7 @@ def analysis_response(result: AnalysisResult) -> AnalysisResponse:
                     timestamp_ms=event.timestamp_ms,
                     duration_ms=event.duration_ms,
                     score=event.score,
+                    confidence=event.confidence,
                 )
             )
         elif isinstance(event, FeedbackEvent):
@@ -236,6 +264,7 @@ def analysis_response(result: AnalysisResult) -> AnalysisResponse:
                     severity=event.severity,
                     timestamp_ms=event.timestamp_ms,
                     context=dict(event.context),
+                    confidence=event.confidence,
                 )
             )
     return AnalysisResponse(
@@ -243,6 +272,10 @@ def analysis_response(result: AnalysisResult) -> AnalysisResponse:
         phase=phase,
         metrics=tuple(metric_response(item) for item in result.metrics),
         events=tuple(events),
+        abstention_reason=(
+            None if result.abstention_reason is None else result.abstention_reason.value
+        ),
+        end_to_end_latency_ms=result.end_to_end_latency_ms,
     )
 
 

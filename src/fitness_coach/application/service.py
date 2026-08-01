@@ -1,7 +1,8 @@
 """Framework-neutral use cases exposed to CLI, web, desktop, and mobile APIs."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from threading import RLock
+from time import perf_counter
 
 from fitness_coach.coaching import CoachedAnalyzer, FeedbackRuleEngine
 from fitness_coach.domain import (
@@ -83,10 +84,15 @@ class FitnessCoachService:
 
         active = self._get_active(session_id)
         with active.lock:
+            started_at = perf_counter()
             try:
-                return active.coordinator.process(frame)
+                result = active.coordinator.process(frame)
             except ValueError as error:
                 raise InvalidFrameError(str(error)) from error
+            return replace(
+                result,
+                end_to_end_latency_ms=(perf_counter() - started_at) * 1000,
+            )
 
     def session_snapshot(self, session_id: str) -> SessionMetrics:
         """Read immutable live counters for an active session."""

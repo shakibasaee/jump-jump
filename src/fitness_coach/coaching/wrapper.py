@@ -30,6 +30,8 @@ class CoachedAnalyzer:
             phase=result.phase,
             metrics=result.metrics,
             events=(*result.events, *feedback),
+            abstention_reason=result.abstention_reason,
+            end_to_end_latency_ms=result.end_to_end_latency_ms,
         )
 
     def reset(self) -> None:
