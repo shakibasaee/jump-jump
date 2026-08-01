@@ -93,12 +93,11 @@ class AnalysisResult:
         require_non_negative(self.frame_timestamp_ms, "frame_timestamp_ms")
         object.__setattr__(self, "metrics", tuple(self.metrics))
         object.__setattr__(self, "events", tuple(self.events))
-        if self.end_to_end_latency_ms is not None:
-            if (
-                not isinstance(self.end_to_end_latency_ms, (int, float))
-                or self.end_to_end_latency_ms < 0
-            ):
-                raise ValueError("end_to_end_latency_ms must be non-negative")
+        if self.end_to_end_latency_ms is not None and (
+            not isinstance(self.end_to_end_latency_ms, (int, float))
+            or self.end_to_end_latency_ms < 0
+        ):
+            raise ValueError("end_to_end_latency_ms must be non-negative")
         if (
             self.phase is not None
             and self.phase.entered_at_ms > self.frame_timestamp_ms

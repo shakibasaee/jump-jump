@@ -522,9 +522,8 @@ class SquatAnalyzer:
             z=(first.z + second.z) / 2,
         )
 
-    @staticmethod
     def _metric(
-        name: str, value: float, unit: MetricUnit, frame: PoseFrame
+        self, name: str, value: float, unit: MetricUnit, frame: PoseFrame
     ) -> MetricValue:
         return MetricValue(
             name=name,
