@@ -441,7 +441,9 @@ class SquatAnalyzer:
                         MetricUnit.NORMALIZED,
                         frame,
                     ),
-                    self._metric("rep_score", score, MetricUnit.SCORE, frame),
+                    self._metric(
+                        "heuristic_form_score", score, MetricUnit.SCORE, frame
+                    ),
                 )
             )
             events = (

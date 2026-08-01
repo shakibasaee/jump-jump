@@ -33,7 +33,7 @@ from_phase = "ready"
 to_phase = "jumping"
 minimum_duration_ms = 0
 conditions = [
-  { metric = "vertical_displacement", operator = "gte", threshold = 0.08 },
+  { metric = "normalized_vertical_displacement", operator = "gte", threshold = 0.08 },
 ]
 
 [[transitions]]
@@ -41,20 +41,20 @@ from_phase = "jumping"
 to_phase = "landed"
 minimum_duration_ms = 100
 conditions = [
-  { metric = "vertical_displacement", operator = "lte", threshold = 0.04 },
+  { metric = "normalized_vertical_displacement", operator = "lte", threshold = 0.04 },
 ]
 
 [[metrics]]
-name = "vertical_displacement"
+name = "normalized_vertical_displacement"
 calculator = "hip_midpoint_displacement"
 
 [[metrics]]
 name = "peak_displacement"
 calculator = "peak_value"
-parameters = { source = "vertical_displacement" }
+parameters = { source = "normalized_vertical_displacement" }
 
 [[metrics]]
-name = "jump_score"
+name = "heuristic_form_score"
 calculator = "threshold_score"
 parameters = { source = "peak_displacement", low_max = 0.18, medium_max = 0.32 }
 
@@ -66,5 +66,5 @@ priority = 10
 phases = ["landed"]
 cooldown_ms = 1000
 conditions = [
-  { metric = "jump_score", operator = "lte", threshold = 1.0 },
+  { metric = "heuristic_form_score", operator = "lte", threshold = 1.0 },
 ]

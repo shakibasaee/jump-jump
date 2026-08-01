@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "videos": [
+    {
+      "video_path": "dataset/squat/example.mp4",
+      "exercise_id": "squat",
+      "ground_truth": {
+        "rep_timestamps_ms": [1800],
+        "phases": [
+          {"label": "standing", "start_ms": 0, "end_ms": 500},
+          {"label": "eccentric", "start_ms": 500, "end_ms": 1000},
+          {"label": "bottom", "start_ms": 1000, "end_ms": 1150},
+          {"label": "concentric", "start_ms": 1150, "end_ms": 1800}
+        ],
+        "joint_angles": [
+          {"label": "left_knee", "timestamp_ms": 1000, "degrees": 91.0}
+        ],
+        "form_errors": [
+          {"label": "insufficient_depth", "timestamp_ms": 1000}
+        ]
+      },
+      "prediction": {
+        "rep_timestamps_ms": [1833],
+        "phases": [
+          {"label": "standing", "start_ms": 0, "end_ms": 533},
+          {"label": "eccentric", "start_ms": 533, "end_ms": 1033},
+          {"label": "bottom", "start_ms": 1033, "end_ms": 1167},
+          {"label": "concentric", "start_ms": 1167, "end_ms": 1833}
+        ],
+        "joint_angles": [
+          {"label": "left_knee", "timestamp_ms": 1033, "degrees": 93.0}
+        ],
+        "form_errors": [
+          {"label": "insufficient_depth", "timestamp_ms": 1033, "confidence": 0.8}
+        ],
+        "confidence_samples": [
+          {"confidence": 0.8, "correct": true}
+        ],
+        "latency_ms": [24.0, 27.0, 25.0]
+      }
+    }
+  ]
+}

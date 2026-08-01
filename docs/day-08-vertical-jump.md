@@ -44,10 +44,10 @@ approximately the README's 15 lost frames at 30 FPS.
 
 - `calibration_progress` ratio.
 - `pose_accepted` ratio for rejected observations.
-- `vertical_displacement` in torso-normalized units.
+- `normalized_vertical_displacement` in torso-normalized image-plane units.
 - `peak_displacement` in torso-normalized units.
 - `repetition_count` count.
-- `jump_score` score.
+- `heuristic_form_score` rule output.
 - `RepEvent` with repetition index, landing timestamp, air time, and score.
 
 ## Limitations
@@ -61,4 +61,3 @@ approximately the README's 15 lost frames at 30 FPS.
 
 Day 9 can add squat phase detection, repetition counting, knee/hip ROM, depth,
 and cadence as a separate plugin without changing this analyzer or the registry.
-

@@ -55,8 +55,10 @@ def _transition_threshold(
             f"{from_phase}->{to_phase} transition"
         )
     condition = matches[0].conditions[0]
-    if condition.metric != "vertical_displacement":
-        raise ValueError("vertical jump transitions must use vertical_displacement")
+    if condition.metric != "normalized_vertical_displacement":
+        raise ValueError(
+            "vertical jump transitions must use normalized_vertical_displacement"
+        )
     return condition.threshold, matches[0].minimum_duration_ms
 
 
@@ -229,7 +231,7 @@ class VerticalJumpAnalyzer:
 
         displacement = self._displacement(hip_y)
         metrics: list[MetricValue] = [
-            self._metric("vertical_displacement", displacement, frame)
+            self._metric("normalized_vertical_displacement", displacement, frame)
         ]
         events: tuple[RepEvent, ...] = ()
 
@@ -258,7 +260,7 @@ class VerticalJumpAnalyzer:
                 )
                 metrics.append(
                     MetricValue(
-                        name="jump_score",
+                        name="heuristic_form_score",
                         value=float(self._last_score),
                         unit=MetricUnit.SCORE,
                         timestamp_ms=frame.timestamp_ms,

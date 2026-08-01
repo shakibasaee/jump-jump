@@ -74,7 +74,7 @@ def test_complete_jump_counts_once_and_scores_peak(
     assert event.repetition_index == 1
     assert event.duration_ms == 120
     assert event.score == 3
-    assert metric(landed.metrics, "jump_score") == 3
+    assert metric(landed.metrics, "heuristic_form_score") == 3
     assert not still_landed.events
     assert analyzer.repetition_count == 1
     assert analyzer.last_score == 3

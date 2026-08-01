@@ -43,7 +43,7 @@ def test_complete_squat_tracks_phases_and_rep_metrics(squat_spec: ExerciseSpec) 
     assert event.score == 3
     assert metric(completed.metrics, "knee_rom") == pytest.approx(55)
     assert metric(completed.metrics, "hip_rom") == pytest.approx(55)
-    assert metric(completed.metrics, "rep_score") == 3
+    assert metric(completed.metrics, "heuristic_form_score") == 3
     assert metric(completed.metrics, "repetition_count") == 1
     assert metric(completed.metrics, "cadence") == pytest.approx(60000 / 700)
 
@@ -72,7 +72,7 @@ def test_live_technique_metrics_include_depth_lean_and_symmetry(
 
 
 @pytest.mark.parametrize(("torso_lean", "expected_score"), [(35, 2), (45, 1)])
-def test_squat_rep_score_reflects_form_quality(
+def test_squat_heuristic_form_score_reflects_observable_rules(
     squat_spec: ExerciseSpec, torso_lean: float, expected_score: int
 ) -> None:
     analyzer = SquatAnalyzer(squat_spec, config())
@@ -106,7 +106,7 @@ def test_squat_rep_score_reflects_form_quality(
     event = completed.events[0]
     assert isinstance(event, RepEvent)
     assert event.score == expected_score
-    assert metric(completed.metrics, "rep_score") == expected_score
+    assert metric(completed.metrics, "heuristic_form_score") == expected_score
 
 
 def test_partial_squat_is_cancelled_without_count(squat_spec: ExerciseSpec) -> None:
