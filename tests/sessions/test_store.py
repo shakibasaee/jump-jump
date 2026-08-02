@@ -44,3 +44,9 @@ def test_store_rejects_duplicates_and_missing_identifiers() -> None:
         store.save(item)
     with pytest.raises(SessionNotFoundError, match="not found"):
         store.get("missing")
+
+    store.delete("same")
+    with pytest.raises(SessionNotFoundError):
+        store.get("same")
+    with pytest.raises(SessionNotFoundError):
+        store.delete("same")

@@ -8,6 +8,7 @@ from fitness_coach.config import (
     Environment,
     LogLevel,
     Settings,
+    StorageBackend,
 )
 
 
@@ -62,3 +63,27 @@ def test_settings_reject_empty_allowed_hosts_when_resolved() -> None:
     settings = Settings(api_allowed_hosts=" , ", _env_file=None)
     with pytest.raises(ValueError, match="at least one"):
         _ = settings.allowed_hosts
+
+
+def test_production_requires_authentication_and_durable_storage() -> None:
+    with pytest.raises(ValidationError, match="durable storage"):
+        Settings(environment=Environment.PRODUCTION, _env_file=None)
+    with pytest.raises(ValidationError, match="authentication"):
+        Settings(
+            environment=Environment.PRODUCTION,
+            storage_backend=StorageBackend.SQLITE,
+            _env_file=None,
+        )
+
+
+def test_drift_reference_is_validated_during_settings_load() -> None:
+    settings = Settings(
+        drift_reference_json=(
+            '{"means":{"landmark_coverage":0.9},'
+            '"standard_deviations":{"landmark_coverage":0.1}}'
+        ),
+        _env_file=None,
+    )
+    assert settings.drift_reference is not None
+    with pytest.raises(ValidationError, match="valid JSON"):
+        Settings(drift_reference_json="not-json", _env_file=None)

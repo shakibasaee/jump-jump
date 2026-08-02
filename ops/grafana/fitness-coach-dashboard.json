@@ -1,0 +1,12 @@
+{
+  "title": "Fitness Coach Operations",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": {"from": "now-6h", "to": "now"},
+  "panels": [
+    {"id": 1, "type": "stat", "title": "Frames", "targets": [{"expr": "sum(rate(fitness_coach_frames_total[5m]))"}], "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0}},
+    {"id": 2, "type": "stat", "title": "Abstention rate", "targets": [{"expr": "sum(rate(fitness_coach_abstentions_total[5m])) / clamp_min(sum(rate(fitness_coach_frames_total[5m])), 1)"}], "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0}},
+    {"id": 3, "type": "timeseries", "title": "Average request latency", "targets": [{"expr": "fitness_coach_http_duration_average_ms"}], "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4}},
+    {"id": 4, "type": "timeseries", "title": "Authentication and authorization denials", "targets": [{"expr": "sum(rate(fitness_coach_authentication_failures_total[5m]))"}, {"expr": "sum(rate(fitness_coach_authorization_denials_total[5m]))"}], "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4}}
+  ]
+}

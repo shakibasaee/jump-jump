@@ -40,7 +40,10 @@ def test_workout_home_and_assets_are_served(client: TestClient) -> None:
     home = client.get("/")
     stylesheet = client.get("/assets/app.css")
     application = client.get("/assets/app.js")
+    replay = client.get("/assets/replay.js")
     favicon = client.get("/favicon.ico")
+    review = client.get("/review")
+    review_script = client.get("/assets/review.js")
 
     assert home.status_code == 200
     assert "Jump Jump · Live movement coach" in home.text
@@ -50,8 +53,13 @@ def test_workout_home_and_assets_are_served(client: TestClient) -> None:
     assert "--accent:" in stylesheet.text
     assert application.status_code == 200
     assert "class WorkoutApp" in application.text
+    assert replay.status_code == 200
+    assert "class PoseReplayBuffer" in replay.text
     assert favicon.status_code == 204
     assert not favicon.content
+    assert review.status_code == 200
+    assert "Authorized review" in review.text
+    assert "sessionStorage" not in review_script.text
 
 
 def test_operational_headers_metrics_and_payload_limit(client: TestClient) -> None:
@@ -100,6 +108,9 @@ def test_complete_http_session_and_history(client: TestClient) -> None:
     assert finished.json()["sets"][0]["repetitions"] == 1
     assert client.get("/v1/history/api-session").json() == finished.json()
     assert client.get("/v1/history?exercise_id=squat").json() == [finished.json()]
+    deleted = client.delete("/v1/history/api-session")
+    assert deleted.status_code == 204
+    assert client.get("/v1/history/api-session").status_code == 404
 
 
 def test_api_maps_domain_errors_and_validates_payloads(client: TestClient) -> None:

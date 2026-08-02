@@ -1,0 +1,23 @@
+groups:
+  - name: fitness-coach
+    rules:
+      - alert: FitnessCoachHighServerErrorRate
+        expr: rate(fitness_coach_http_responses_5xx_total[5m]) / clamp_min(rate(fitness_coach_http_requests_total[5m]), 1) > 0.02
+        for: 10m
+        labels: { severity: critical }
+        annotations: { summary: "Server error rate exceeds 2%" }
+      - alert: FitnessCoachHighLatency
+        expr: fitness_coach_http_duration_average_ms > 250
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "P95 HTTP latency exceeds 250 ms" }
+      - alert: FitnessCoachHighAbstentionRate
+        expr: rate(fitness_coach_abstentions_total[15m]) / clamp_min(rate(fitness_coach_frames_total[15m]), 1) > 0.25
+        for: 20m
+        labels: { severity: warning }
+        annotations: { summary: "Analyzer abstention rate exceeds 25%" }
+      - alert: FitnessCoachTrackingQualityDrop
+        expr: fitness_coach_tracking_failure_rate > 0.10
+        for: 20m
+        labels: { severity: warning }
+        annotations: { summary: "Tracking failures exceed 10%" }

@@ -1,4 +1,5 @@
 import { framingStatus } from "/assets/framing.js";
+import { PoseReplayBuffer, drawReplayFrame, replayFrameAt } from "/assets/replay.js";
 
 const MEDIAPIPE_VERSION = "0.10.35";
 const MEDIAPIPE_SOURCES = [
@@ -291,6 +292,9 @@ class WorkoutApp {
     this.pendingAnalysis = null;
     this.repetitions = 0;
     this.repScores = [];
+    this.repReplays = new Map();
+    this.replayBuffer = new PoseReplayBuffer();
+    this.replayAnimation = null;
     this.latestFormScore = null;
     this.targetCelebrated = false;
     this.audioContext = null;
@@ -328,6 +332,7 @@ class WorkoutApp {
     $("weight-input").addEventListener("change", () => this.saveSettings());
     $("camera-select").addEventListener("change", () => this.changeCamera());
     $("exercise-media").addEventListener("error", () => this.handleMediaError());
+    $("replay-close").addEventListener("click", () => this.closeReplay());
     document.addEventListener("keydown", (event) => this.handleKeyboard(event));
     window.addEventListener("beforeunload", () => {
       if (this.sessionId) this.api.abortSession(this.sessionId, true);
@@ -504,7 +509,10 @@ class WorkoutApp {
 
     if ((this.state !== "active" && this.state !== "paused") || !landmarks) return;
     $("pose-confidence").textContent = reliable ? "Tracking stable" : "Tracking weak · Show full body";
-    if (this.state === "active" && reliable) this.sendFrame(landmarks);
+    if (this.state === "active" && reliable) {
+      this.replayBuffer.record(this.activeElapsed(), landmarks);
+      this.sendFrame(landmarks);
+    }
   };
 
   beginSession() {
@@ -532,6 +540,8 @@ class WorkoutApp {
       this.lastSentAt = 0;
       this.repetitions = 0;
       this.repScores = [];
+      this.repReplays.clear();
+      this.replayBuffer.clear();
       this.latestFormScore = null;
       this.targetCelebrated = false;
       this.resetLiveUi();
@@ -601,12 +611,27 @@ class WorkoutApp {
     }
     $("form-score").textContent = this.latestFormScore === null ? "—" : `${this.latestFormScore}%`;
 
+    const feedbackMarkers = result.events
+      .filter((event) => event.event_type === "feedback")
+      .map((event) => ({
+        timestampMs: event.timestamp_ms,
+        label: event.message,
+        confidence: event.confidence,
+        supportingMetric: event.context,
+      }));
     for (const event of result.events) {
       if (event.event_type === "repetition") {
         this.repetitions = event.repetition_index;
         const score = Math.max(1, Math.min(3, Math.round(event.heuristic_form_score || 1)));
         const quality = this.qualityLabel(score);
         this.repScores.push(score);
+        const replay = this.replayBuffer.clip(
+          Math.max(0, event.timestamp_ms - Math.max(1, event.duration_ms)),
+          event.timestamp_ms,
+          feedbackMarkers,
+        );
+        this.repReplays.set(event.repetition_index, replay);
+        this.addRepReplay(event.repetition_index, quality, replay);
         $("rep-count").textContent = String(this.repetitions);
         $("camera-rep-count").textContent = String(this.repetitions);
         $("rep-rating").textContent = `${score} · ${quality.title}`;
@@ -787,6 +812,8 @@ class WorkoutApp {
   resetLiveUi() {
     this.repetitions = 0;
     this.repScores = [];
+    this.repReplays.clear();
+    this.replayBuffer.clear();
     this.targetCelebrated = false;
     $("rep-count").textContent = "0";
     $("camera-rep-count").textContent = "0";
@@ -798,6 +825,7 @@ class WorkoutApp {
     $("elapsed-time").textContent = "00:00";
     $("metric-time").textContent = "00:00";
     $("latency-value").textContent = "—";
+    $("rep-list").innerHTML = "<p>Complete your first repetition to see a pose replay.</p>";
     this.updateProgress();
     this.setFeedback("You’re in frame", this.exerciseId === "vertical_jump" ? "Stand still while the jump baseline calibrates." : "Begin when you feel ready.");
   }
@@ -808,6 +836,51 @@ class WorkoutApp {
     $("feedback-title").textContent = title;
     $("feedback-copy").textContent = copy;
     $("feedback-card").querySelector(".feedback-icon").textContent = kind === "error" ? "!" : kind === "warning" ? "↗" : "✓";
+  }
+
+  addRepReplay(index, quality, replay) {
+    const list = $("rep-list");
+    if (index === 1) list.innerHTML = "";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "rep-rating replay-button";
+    button.innerHTML = `<span>Rep ${index}</span><div><strong>${this.escape(quality.title)}</strong><small>${replay.frames.length} pose snapshots</small></div><span class="replay-action">Replay</span>`;
+    button.addEventListener("click", () => this.openReplay(index));
+    list.prepend(button);
+  }
+
+  openReplay(index) {
+    const clip = this.repReplays.get(index);
+    if (!clip?.frames.length) {
+      this.toast("Replay unavailable", "No sufficiently confident pose snapshots were retained for this repetition.");
+      return;
+    }
+    const dialog = $("replay-dialog");
+    $("replay-title").textContent = `Rep ${index} pose replay`;
+    $("replay-privacy").textContent = "Pose landmarks only · no camera video retained";
+    dialog.showModal();
+    const canvas = $("replay-canvas");
+    const started = performance.now();
+    const duration = clip.endedAtMs - clip.startedAtMs;
+    const render = (now) => {
+      if (!dialog.open) return;
+      const timestamp = clip.startedAtMs + ((now - started) % duration);
+      const frame = replayFrameAt(clip, timestamp);
+      const markers = clip.markers.filter((marker) => Math.abs(marker.timestampMs - timestamp) < 120);
+      drawReplayFrame(canvas, frame, markers);
+      const marker = markers[0];
+      $("replay-marker").textContent = marker
+        ? `${marker.label} · ${Math.round((marker.confidence ?? 0) * 100)}% confidence`
+        : "No observation at this moment";
+      this.replayAnimation = requestAnimationFrame(render);
+    };
+    this.replayAnimation = requestAnimationFrame(render);
+  }
+
+  closeReplay() {
+    if (this.replayAnimation) cancelAnimationFrame(this.replayAnimation);
+    this.replayAnimation = null;
+    $("replay-dialog").close();
   }
 
   setCameraMessage(title, copy, loading = false, show = true, retry = false) {

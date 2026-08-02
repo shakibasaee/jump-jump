@@ -48,12 +48,12 @@ class RepProfile:
     confidence: Mapping[PersonalMetric, float]
 
     def __post_init__(self) -> None:
-        for value, name in (
+        for identity_value, name in (
             (self.user_id, "user_id"),
             (self.exercise_id, "exercise_id"),
             (self.session_id, "session_id"),
         ):
-            require_non_empty(value, name)
+            require_non_empty(identity_value, name)
         if self.set_index < 1 or self.repetition_index < 1:
             raise ValueError("set and repetition indexes must be at least one")
         require_non_negative(self.started_at_ms, "started_at_ms")

@@ -6,6 +6,7 @@ from fitness_coach.sessions.coordinator import (
     SessionPolicy,
     SessionStatus,
 )
+from fitness_coach.sessions.sqlite_store import SQLiteSessionStore
 from fitness_coach.sessions.store import (
     DuplicateSessionError,
     InMemorySessionStore,
@@ -16,6 +17,7 @@ from fitness_coach.sessions.store import (
 __all__ = [
     "DuplicateSessionError",
     "InMemorySessionStore",
+    "SQLiteSessionStore",
     "SessionCoordinator",
     "SessionError",
     "SessionNotFoundError",

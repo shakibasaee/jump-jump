@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Movement review</title>
+    <link rel="stylesheet" href="/assets/review.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <div><span class="eyebrow">Authorized review</span><h1>Movement sessions</h1></div>
+        <button id="lock">Lock</button>
+      </header>
+      <section class="auth" id="auth-panel">
+        <label for="token">Bearer credential</label>
+        <div><input id="token" type="password" autocomplete="off"><button id="connect">Connect</button></div>
+        <p>Credentials remain in this browser tab and are not written to local storage.</p>
+      </section>
+      <p id="status" role="status">Enter an authorized coach or administrator credential.</p>
+      <section id="summary" class="summary" hidden></section>
+      <section id="sessions" class="sessions" aria-live="polite"></section>
+    </main>
+    <script type="module" src="/assets/review.js"></script>
+  </body>
+</html>

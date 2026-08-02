@@ -43,6 +43,7 @@ fitness-coach-evaluate = "fitness_coach.evaluation.offline:main"
 fitness-coach-dataset = "fitness_coach.dataset.cli:main"
 fitness-coach-pose-benchmark = "fitness_coach.evaluation.pose_cli:main"
 fitness-coach-ml = "fitness_coach.ml.cli:main"
+fitness-coach-edge = "fitness_coach.edge.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/shakibasaee/jump-jump"

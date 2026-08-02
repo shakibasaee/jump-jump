@@ -71,6 +71,10 @@ class FinishSessionRequest(ApiModel):
     ended_at_ms: int = Field(ge=0)
 
 
+class GrantSessionAccessRequest(ApiModel):
+    subject_id: str = Field(min_length=1)
+
+
 class LandmarkRequest(ApiModel):
     name: LandmarkName
     x: float

@@ -121,15 +121,20 @@ versioned package resources and can be replaced with an external directory via
 - [Phase 4 baseline report](docs/baselines/phase-4-pose-pipeline-baseline.md)
 - [Phase 5 first ML models](docs/phase-5-first-ml-models.md)
 - [Phase 5 baseline report](docs/baselines/phase-5-ml-baseline.md)
+- [Phase 6 personalized coaching](docs/phase-6-personalized-coaching.md)
+- [Phase 7 production platform](docs/phase-7-production-platform.md)
+- [Phase 8 edge and advanced capabilities](docs/phase-8-edge-and-advanced.md)
 - [Historical implementation diary](docs/archive/README.md)
 
 ## Important limitations
 
 - Outputs are image-plane estimates, not clinical measurements.
 - No dataset-backed accuracy claim has been established yet.
-- The default session store and operational metrics are process-local.
-- Authentication, authorization, TLS, rate limiting, and durable storage must be
-  supplied before public or multi-user deployment.
+- Development defaults remain process-local; the production profile requires
+  authentication and durable storage.
+- The SQLite production adapter supports a modest single-host profile and requires
+  sticky routing for active temporal sessions; multi-host deployments need shared
+  implementations of the existing persistence and lease ports.
 - The bundled model is not downloaded automatically; operators must provision
   and verify their chosen MediaPipe model artifact.
 

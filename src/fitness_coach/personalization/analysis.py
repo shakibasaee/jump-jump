@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import statistics
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 
 from fitness_coach.personalization.models import (
     METRIC_UNITS,
@@ -18,10 +19,10 @@ from fitness_coach.personalization.models import (
     MetricBaseline,
     MetricEvidence,
     PersonalMetric,
-    RepProfile,
-    RepReplay,
     ReplayErrorMarker,
     ReplayFrame,
+    RepProfile,
+    RepReplay,
     UserBaseline,
 )
 
@@ -85,13 +86,19 @@ def longitudinal_changes(
     grouped: dict[str, list[RepProfile]] = defaultdict(list)
     for rep in reps:
         grouped[rep.session_id].append(rep)
-    sessions = sorted(grouped.values(), key=lambda items: min(x.started_at_ms for x in items))
+    sessions = sorted(
+        grouped.values(), key=lambda items: min(x.started_at_ms for x in items)
+    )
     changes: list[LongitudinalChange] = []
-    for previous, current in zip(sessions, sessions[1:], strict=False):
+    for previous, current in pairwise(sessions):
         _require_same_identity((*previous, *current))
         for metric in PersonalMetric:
-            previous_values = [item.values[metric] for item in previous if metric in item.values]
-            current_values = [item.values[metric] for item in current if metric in item.values]
+            previous_values = [
+                item.values[metric] for item in previous if metric in item.values
+            ]
+            current_values = [
+                item.values[metric] for item in current if metric in item.values
+            ]
             if not previous_values or not current_values:
                 continue
             previous_value = statistics.median(previous_values)
@@ -140,6 +147,19 @@ class DeteriorationPolicy:
     consistency_loss: float = 0.15
     minimum_confidence: float = 0.65
 
+    def __post_init__(self) -> None:
+        if self.reference_repetitions < 2:
+            raise ValueError("reference_repetitions must be at least two")
+        values = (
+            self.rom_loss_fraction,
+            self.concentric_slowdown_fraction,
+            self.symmetry_loss,
+            self.consistency_loss,
+            self.minimum_confidence,
+        )
+        if any(value < 0 or value > 1 for value in values):
+            raise ValueError("deterioration thresholds must be between zero and one")
+
 
 _DEFINITIONS = {
     DeteriorationKind.ROM_LOSS: (
@@ -174,17 +194,22 @@ def detect_within_set_deterioration(
     reference = ordered[: selected.reference_repetitions]
     observations: list[CoachingObservation] = []
     recommendations: list[CoachingRecommendation] = []
-    checks = (
+    checks: tuple[
+        tuple[DeteriorationKind, PersonalMetric, Callable[[float, float], bool]], ...
+    ] = (
         (
             DeteriorationKind.ROM_LOSS,
             PersonalMetric.RANGE_OF_MOTION,
-            lambda observed, baseline: observed < baseline * (1 - selected.rom_loss_fraction),
+            lambda observed, baseline: (
+                observed < baseline * (1 - selected.rom_loss_fraction)
+            ),
         ),
         (
             DeteriorationKind.SLOWER_CONCENTRIC,
             PersonalMetric.CONCENTRIC_TEMPO,
-            lambda observed, baseline: observed
-            > baseline * (1 + selected.concentric_slowdown_fraction),
+            lambda observed, baseline: (
+                observed > baseline * (1 + selected.concentric_slowdown_fraction)
+            ),
         ),
         (
             DeteriorationKind.INCREASING_ASYMMETRY,
@@ -199,9 +224,14 @@ def detect_within_set_deterioration(
     )
     for rep in ordered[selected.reference_repetitions :]:
         for kind, metric, deteriorated in checks:
-            if metric not in rep.values or rep.confidence.get(metric, 0) < selected.minimum_confidence:
+            if (
+                metric not in rep.values
+                or rep.confidence.get(metric, 0) < selected.minimum_confidence
+            ):
                 continue
-            reference_values = [item.values[metric] for item in reference if metric in item.values]
+            reference_values = [
+                item.values[metric] for item in reference if metric in item.values
+            ]
             reference_confidence = [
                 item.confidence[metric]
                 for item in reference
@@ -213,9 +243,13 @@ def detect_within_set_deterioration(
             observed = rep.values[metric]
             if not deteriorated(observed, baseline):
                 continue
-            confidence = min(rep.confidence[metric], statistics.fmean(reference_confidence))
+            confidence = min(
+                rep.confidence[metric], statistics.fmean(reference_confidence)
+            )
             relative = None if baseline == 0 else (observed - baseline) / baseline
-            observation_id = f"set{rep.set_index}-rep{rep.repetition_index}-{kind.value}"
+            observation_id = (
+                f"set{rep.set_index}-rep{rep.repetition_index}-{kind.value}"
+            )
             what_happened, cue = _DEFINITIONS[kind]
             observation = CoachingObservation(
                 observation_id=observation_id,
@@ -243,7 +277,10 @@ def detect_within_set_deterioration(
                     confidence=confidence,
                 )
             )
-    return CoachingPacket(tuple(observations), tuple(recommendations))
+    return CoachingPacket(
+        observations=tuple(observations),
+        coaching_recommendations=tuple(recommendations),
+    )
 
 
 def build_rep_replay(

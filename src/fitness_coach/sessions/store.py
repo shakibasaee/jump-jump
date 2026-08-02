@@ -26,6 +26,8 @@ class SessionStore(Protocol):
         self, *, exercise_id: str | None = None
     ) -> tuple[SessionRecord, ...]: ...
 
+    def delete(self, session_id: str) -> None: ...
+
 
 class InMemorySessionStore:
     """Thread-safe adapter for tests, local runs, and future API composition."""
@@ -74,3 +76,8 @@ class InMemorySessionStore:
                     ),
                 )
             )
+
+    def delete(self, session_id: str) -> None:
+        with self._lock:
+            if self._records.pop(session_id, None) is None:
+                raise SessionNotFoundError(f"session not found: {session_id}")
