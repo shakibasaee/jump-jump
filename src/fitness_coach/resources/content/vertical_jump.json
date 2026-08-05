@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "exercise_id": "vertical_jump",
+  "title": "Vertical jump",
+  "short_description": "Takeoff, landing, and normalized vertical displacement.",
+  "category": "Power",
+  "display_order": 2,
+  "energy_met": 8.0,
+  "setup_summary": "Leave room to land and keep the floor plus your whole body visible.",
+  "cues": [
+    "Land softly through the whole foot.",
+    "Keep knees aligned on landing.",
+    "Reset your balance before the next jump."
+  ],
+  "camera": {
+    "protocol_version": 1,
+    "supported_views": ["front", "three_quarter"],
+    "preferred_view": "front",
+    "camera_height_instruction": "Place the camera around hip height and keep it level.",
+    "distance_instruction": "Step back until there is clear space above your head at takeoff.",
+    "framing_instruction": "Keep shoulders, hips, knees, ankles, both feet, and the floor visible.",
+    "floor_visible": true,
+    "full_body_required": true
+  },
+  "demonstrations": [
+    {
+      "asset_id": "vertical_jump_reference_v1",
+      "media_url": "/assets/media/vertical_jump_reference_v1.webm",
+      "poster_url": "/assets/media/vertical_jump_reference_poster.svg",
+      "media_type": "video/webm",
+      "duration_ms": 4000,
+      "checksum_sha256": "898ac0e493c231ef5c1124157798b17358ec4b133e6d2882d13be339ac2d0dc2",
+      "license_name": "Jump Jump owned generated movement diagram",
+      "ownership": "owned",
+      "viewpoint": "front",
+      "protocol_version": 1,
+      "accessibility_label": "Looping front-view vertical jump movement diagram",
+      "transcript": "Start balanced, drive vertically, then land softly with knees aligned and regain balance before another jump.",
+      "reference_motion_id": "vertical_jump_reference_v1"
+    }
+  ]
+}

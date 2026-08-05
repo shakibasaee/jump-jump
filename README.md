@@ -124,6 +124,13 @@ versioned package resources and can be replaced with an external directory via
 - [Phase 6 personalized coaching](docs/phase-6-personalized-coaching.md)
 - [Phase 7 production platform](docs/phase-7-production-platform.md)
 - [Phase 8 edge and advanced capabilities](docs/phase-8-edge-and-advanced.md)
+- [Phase 9 exercise catalog and demonstration media](docs/phase-9-exercise-catalog-and-media.md)
+- [Phase 10 push-up vertical slice](docs/phase-10-push-up-vertical-slice.md)
+- [Phase 11 reference-motion artifacts](docs/phase-11-reference-motion-artifacts.md)
+- [Phase 12 reference comparison and synchronized replay](docs/phase-12-reference-comparison.md)
+- [Phase 13 learned reference similarity](docs/phase-13-learned-reference-similarity.md)
+- [Phase 14 validated exercise expansion](docs/phase-14-validated-exercise-expansion.md)
+- [Implementation backlog](TODO.md)
 - [Historical implementation diary](docs/archive/README.md)
 
 ## Important limitations

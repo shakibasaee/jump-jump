@@ -329,7 +329,10 @@ def create_app(container: ApplicationContainer | None = None) -> FastAPI:
         tags=["exercises"],
     )
     def catalog(service: ServiceDependency) -> tuple[ExerciseResponse, ...]:
-        return tuple(exercise_response(item) for item in service.catalog())
+        return tuple(
+            exercise_response(item, resolved.content.get(item.exercise_id))
+            for item in service.catalog()
+        )
 
     @app.post(
         "/v1/exercises/{exercise_id}/sessions",

@@ -1,287 +1,21 @@
 import { framingStatus } from "/assets/framing.js";
 import { PoseReplayBuffer, drawReplayFrame, replayFrameAt } from "/assets/replay.js";
+import { CatalogClient, renderCameraProtocol, renderExerciseCards } from "/assets/catalog.js";
+import { MEDIAPIPE_VERSION, PoseCamera as BrowserPoseCamera, REQUIRED_LANDMARKS } from "/assets/camera.js";
+import { byId as $, renderCues } from "/assets/presentation.js";
+import { ReferencePlayer } from "/assets/reference-player.js";
+import { SessionClient } from "/assets/session.js";
 
-const MEDIAPIPE_VERSION = "0.10.35";
-const MEDIAPIPE_SOURCES = [
-  {
-    module: `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/vision_bundle.mjs`,
-    wasm: `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`,
-  },
-  {
-    module: `https://unpkg.com/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/vision_bundle.mjs`,
-    wasm: `https://unpkg.com/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`,
-  },
-];
-const POSE_MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
-
-const LANDMARK_NAMES = [
-  "nose", "left_eye_inner", "left_eye", "left_eye_outer", "right_eye_inner",
-  "right_eye", "right_eye_outer", "left_ear", "right_ear", "mouth_left",
-  "mouth_right", "left_shoulder", "right_shoulder", "left_elbow",
-  "right_elbow", "left_wrist", "right_wrist", "left_pinky", "right_pinky",
-  "left_index", "right_index", "left_thumb", "right_thumb", "left_hip",
-  "right_hip", "left_knee", "right_knee", "left_ankle", "right_ankle",
-  "left_heel", "right_heel", "left_foot_index", "right_foot_index",
-];
-
-const REQUIRED_LANDMARKS = [11, 12, 23, 24, 25, 26, 27, 28];
 const REQUIRED_READY_FRAMES = 12;
-const POSE_CONNECTIONS = [
-  [11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24],
-  [23, 24], [23, 25], [25, 27], [27, 29], [29, 31], [24, 26], [26, 28],
-  [28, 30], [30, 32],
-];
-
-const EXERCISES = {
-  squat: {
-    title: "Squat",
-    demoTitle: "Squat pattern",
-    caption: "Hips back · Chest tall",
-    aria: "Animated squat demonstration",
-    personClass: "squat-person",
-    met: 5,
-    mediaUrl: "https://i.pinimg.com/originals/b8/d0/6c/b8d06cd563a5e2892ee56552cb95eaf5.gif",
-    mediaAlt: "Demonstration of correct squat movement",
-    cues: [
-      "Keep your whole foot grounded",
-      "Track knees in line with toes",
-      "Move at a controlled pace",
-    ],
-  },
-  vertical_jump: {
-    title: "Vertical jump",
-    demoTitle: "Jump pattern",
-    caption: "Load softly · Drive tall",
-    aria: "Animated vertical jump demonstration",
-    personClass: "jump-person",
-    met: 8,
-    mediaUrl: null,
-    mediaAlt: "",
-    cues: [
-      "Land softly through the whole foot",
-      "Keep knees aligned on landing",
-      "Reset your balance before the next jump",
-    ],
-  },
-};
-
-const $ = (id) => document.getElementById(id);
-
-class ApiClient {
-  async request(path, options = {}) {
-    const response = await fetch(path, {
-      ...options,
-      headers: options.body
-        ? { "Content-Type": "application/json", ...(options.headers || {}) }
-        : options.headers,
-    });
-    if (!response.ok) {
-      let detail = `${response.status} ${response.statusText}`;
-      try {
-        const body = await response.json();
-        detail = body.detail || detail;
-      } catch (_error) {
-        // The HTTP status remains the most useful fallback.
-      }
-      throw new Error(detail);
-    }
-    return response.status === 204 ? null : response.json();
-  }
-
-  startSession(exerciseId, sessionId) {
-    return this.request(`/v1/exercises/${exerciseId}/sessions`, {
-      method: "POST",
-      body: JSON.stringify({ session_id: sessionId, started_at_ms: 0 }),
-    });
-  }
-
-  analyze(sessionId, timestampMs, landmarks, estimator) {
-    const startedAt = performance.now();
-    return this.request(`/v1/sessions/${sessionId}/frames`, {
-      method: "POST",
-      body: JSON.stringify({
-        timestamp_ms: timestampMs,
-        coordinate_space: "normalized_image",
-        track_id: "primary",
-        estimator,
-        landmarks: landmarks.map((landmark, index) => ({
-          name: LANDMARK_NAMES[index],
-          x: landmark.x,
-          y: landmark.y,
-          z: landmark.z || 0,
-          visibility: landmark.visibility ?? 1,
-          presence: landmark.presence ?? 1,
-        })),
-      }),
-    }).then((result) => ({
-      ...result,
-      end_to_end_latency_ms: performance.now() - startedAt,
-    }));
-  }
-
-  finishSession(sessionId, endedAtMs) {
-    return this.request(`/v1/sessions/${sessionId}/finish`, {
-      method: "POST",
-      body: JSON.stringify({ ended_at_ms: endedAtMs }),
-    });
-  }
-
-  abortSession(sessionId, keepalive = false) {
-    return fetch(`/v1/sessions/${sessionId}`, { method: "DELETE", keepalive });
-  }
-}
-
-class PoseCamera {
-  constructor(video, canvas, onPose) {
-    this.video = video;
-    this.canvas = canvas;
-    this.context = canvas.getContext("2d");
-    this.onPose = onPose;
-    this.landmarker = null;
-    this.stream = null;
-    this.animationFrame = null;
-    this.lastVideoTime = -1;
-    this.lastDetectionAt = 0;
-    this.frameTimes = [];
-    this.inferenceDevice = "unknown";
-  }
-
-  async initialize() {
-    if (this.landmarker) return;
-    let lastError = new Error("No MediaPipe source was available");
-    for (const source of MEDIAPIPE_SOURCES) {
-      try {
-        const visionModule = await import(source.module);
-        const vision = await visionModule.FilesetResolver.forVisionTasks(source.wasm);
-        const options = {
-          baseOptions: { modelAssetPath: POSE_MODEL, delegate: "GPU" },
-          runningMode: "VIDEO",
-          numPoses: 1,
-          minPoseDetectionConfidence: 0.55,
-          minPosePresenceConfidence: 0.55,
-          minTrackingConfidence: 0.55,
-        };
-        try {
-          this.landmarker = await visionModule.PoseLandmarker.createFromOptions(vision, options);
-          this.inferenceDevice = "webgl";
-        } catch (_gpuError) {
-          options.baseOptions = { modelAssetPath: POSE_MODEL, delegate: "CPU" };
-          this.landmarker = await visionModule.PoseLandmarker.createFromOptions(vision, options);
-          this.inferenceDevice = "cpu";
-        }
-        return;
-      } catch (error) {
-        lastError = error instanceof Error ? error : new Error(String(error));
-        this.landmarker?.close();
-        this.landmarker = null;
-      }
-    }
-    throw lastError;
-  }
-
-  async start(deviceId = "") {
-    this.stopStream();
-    const video = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: "user" };
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      video: { ...video, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
-      audio: false,
-    });
-    this.video.srcObject = this.stream;
-    await this.video.play();
-    this.lastVideoTime = -1;
-    this.loop();
-  }
-
-  loop = () => {
-    if (!this.landmarker || !this.stream) return;
-    const now = performance.now();
-    if (
-      this.video.readyState >= 2
-      && this.video.currentTime !== this.lastVideoTime
-      && now - this.lastDetectionAt >= 50
-    ) {
-      this.lastVideoTime = this.video.currentTime;
-      this.lastDetectionAt = now;
-      const result = this.landmarker.detectForVideo(this.video, now);
-      const landmarks = result.landmarks?.[0] || null;
-      this.draw(landmarks);
-      this.frameTimes.push(now);
-      while (this.frameTimes.length && this.frameTimes[0] < now - 1000) this.frameTimes.shift();
-      this.onPose(landmarks, this.frameTimes.length);
-    }
-    this.animationFrame = requestAnimationFrame(this.loop);
-  };
-
-  draw(landmarks) {
-    const stage = this.canvas.parentElement;
-    const width = Math.max(1, Math.round(stage.clientWidth));
-    const height = Math.max(1, Math.round(stage.clientHeight));
-    if (this.canvas.width !== width || this.canvas.height !== height) {
-      this.canvas.width = width;
-      this.canvas.height = height;
-    }
-    this.context.clearRect(0, 0, width, height);
-    if (!landmarks || !this.video.videoWidth) return;
-
-    const scale = Math.max(width / this.video.videoWidth, height / this.video.videoHeight);
-    const renderedWidth = this.video.videoWidth * scale;
-    const renderedHeight = this.video.videoHeight * scale;
-    const offsetX = (width - renderedWidth) / 2;
-    const offsetY = (height - renderedHeight) / 2;
-    const point = (landmark) => ({
-      x: offsetX + landmark.x * renderedWidth,
-      y: offsetY + landmark.y * renderedHeight,
-    });
-
-    this.context.lineCap = "round";
-    this.context.lineJoin = "round";
-    this.context.lineWidth = Math.max(3, width / 260);
-    this.context.strokeStyle = "rgba(200, 240, 61, 0.9)";
-    for (const [from, to] of POSE_CONNECTIONS) {
-      if ((landmarks[from].visibility ?? 1) < 0.5 || (landmarks[to].visibility ?? 1) < 0.5) continue;
-      const a = point(landmarks[from]);
-      const b = point(landmarks[to]);
-      this.context.beginPath();
-      this.context.moveTo(a.x, a.y);
-      this.context.lineTo(b.x, b.y);
-      this.context.stroke();
-    }
-    this.context.fillStyle = "#f7ffe1";
-    for (const index of REQUIRED_LANDMARKS) {
-      if ((landmarks[index].visibility ?? 1) < 0.5) continue;
-      const p = point(landmarks[index]);
-      this.context.beginPath();
-      this.context.arc(p.x, p.y, Math.max(4, width / 180), 0, Math.PI * 2);
-      this.context.fill();
-    }
-  }
-
-  async devices() {
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    return devices.filter((device) => device.kind === "videoinput");
-  }
-
-  stopStream() {
-    if (this.animationFrame) cancelAnimationFrame(this.animationFrame);
-    this.animationFrame = null;
-    if (this.stream) this.stream.getTracks().forEach((track) => track.stop());
-    this.stream = null;
-    this.video.srcObject = null;
-    this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
-  }
-
-  close() {
-    this.stopStream();
-    this.landmarker?.close();
-    this.landmarker = null;
-  }
-}
 
 class WorkoutApp {
   constructor() {
-    this.api = new ApiClient();
-    this.poseCamera = new PoseCamera($("camera"), $("pose-canvas"), this.handlePose);
-    this.exerciseId = "squat";
+    this.api = new SessionClient();
+    this.catalogClient = new CatalogClient();
+    this.catalog = [];
+    this.exerciseById = new Map();
+    this.poseCamera = new BrowserPoseCamera($("camera"), $("pose-canvas"), this.handlePose);
+    this.exerciseId = null;
     this.state = "setup";
     this.sessionId = null;
     this.sessionStartedAt = 0;
@@ -302,14 +36,24 @@ class WorkoutApp {
     this.mirrorEnabled = true;
     this.timerHandle = null;
     this.settings = this.loadSettings();
+    this.referencePlayer = new ReferencePlayer(
+      $("exercise-media"),
+      $("reference-status"),
+      {
+        play: $("reference-play"),
+        slower: $("reference-slower"),
+        normal: $("reference-normal"),
+      },
+    );
     this.bindEvents();
     this.applySettings();
-    this.selectExercise("squat");
+    this.loadCatalog();
   }
 
   bindEvents() {
-    document.querySelectorAll(".exercise-card").forEach((card) => {
-      card.addEventListener("click", () => this.selectExercise(card.dataset.exercise));
+    $("exercise-grid").addEventListener("click", (event) => {
+      const card = event.target.closest(".exercise-card");
+      if (card) this.selectExercise(card.dataset.exercise);
     });
     $("prepare-button").addEventListener("click", () => this.prepareCamera());
     $("start-button").addEventListener("click", () => this.beginSession());
@@ -331,12 +75,26 @@ class WorkoutApp {
     $("target-input").addEventListener("change", () => this.saveSettings());
     $("weight-input").addEventListener("change", () => this.saveSettings());
     $("camera-select").addEventListener("change", () => this.changeCamera());
-    $("exercise-media").addEventListener("error", () => this.handleMediaError());
     $("replay-close").addEventListener("click", () => this.closeReplay());
     document.addEventListener("keydown", (event) => this.handleKeyboard(event));
     window.addEventListener("beforeunload", () => {
       if (this.sessionId) this.api.abortSession(this.sessionId, true);
     });
+  }
+
+  async loadCatalog() {
+    try {
+      this.catalog = await this.catalogClient.load();
+      this.exerciseById = new Map(this.catalog.map((item) => [item.exercise_id, item]));
+      renderExerciseCards($("exercise-grid"), this.catalog, this.catalog[0].exercise_id);
+      $("exercise-count").textContent = `${this.catalog.length} movements`;
+      $("prepare-button").disabled = false;
+      this.selectExercise(this.catalog[0].exercise_id);
+    } catch (error) {
+      $("exercise-grid").textContent = "Exercise catalog could not load.";
+      $("prepare-button").disabled = true;
+      this.toast("Catalog unavailable", error.message, "error");
+    }
   }
 
   loadSettings() {
@@ -372,43 +130,29 @@ class WorkoutApp {
     this.setSwitch($("motion-switch"), this.settings.motion);
     $("camera-stage").classList.toggle("mirrored", this.settings.mirror);
     document.body.classList.toggle("reduce-motion", this.settings.motion);
+    this.referencePlayer?.setReducedMotion(this.settings.motion);
     this.setVoice(this.settings.voice, false);
   }
 
   selectExercise(exerciseId) {
+    const exercise = this.exerciseById.get(exerciseId);
+    if (!exercise) return;
     this.exerciseId = exerciseId;
-    const exercise = EXERCISES[exerciseId];
     document.querySelectorAll(".exercise-card").forEach((card) => {
       const selected = card.dataset.exercise === exerciseId;
       card.classList.toggle("selected", selected);
       card.setAttribute("aria-checked", String(selected));
     });
-    $("studio-title").textContent = exercise.title;
-    $("demo-title").textContent = exercise.demoTitle;
-    $("motion-caption").textContent = exercise.caption;
-    $("movement-demo").setAttribute("aria-label", exercise.aria);
-    const person = document.querySelector(".demo-person");
-    person.classList.remove("squat-person", "jump-person");
-    person.classList.add(exercise.personClass);
-    const media = $("exercise-media");
-    if (exercise.mediaUrl) {
-      media.src = exercise.mediaUrl;
-      media.alt = exercise.mediaAlt;
-      media.classList.remove("hidden");
-      $("movement-demo").classList.add("media-active");
-    } else {
-      media.removeAttribute("src");
-      media.alt = "";
-      media.classList.add("hidden");
-      $("movement-demo").classList.remove("media-active");
-    }
-    $("cue-list").innerHTML = exercise.cues.map((cue, index) => `<p><span>0${index + 1}</span>${cue}</p>`).join("");
-  }
-
-  handleMediaError() {
-    $("exercise-media").classList.add("hidden");
-    $("movement-demo").classList.remove("media-active");
-    this.toast("Demo unavailable", "The hosted exercise GIF could not load, so the built-in animation is shown instead.", "error");
+    const content = exercise.content;
+    $("studio-title").textContent = content.title;
+    $("demo-title").textContent = `${content.title} reference`;
+    $("motion-caption").textContent = content.setup_summary;
+    $("movement-demo").setAttribute(
+      "aria-label", content.demonstrations[0].accessibility_label,
+    );
+    renderCues($("cue-list"), content.cues);
+    renderCameraProtocol($("camera-protocol"), content.camera);
+    this.referencePlayer.load(content.demonstrations[0]);
   }
 
   async prepareCamera() {
@@ -741,7 +485,7 @@ class WorkoutApp {
     const averageScore = summary.values.find((value) => value.name === "average_heuristic_form_score")?.value
       ?? (this.repScores.length ? this.repScores.reduce((total, score) => total + score, 0) / this.repScores.length : null);
     $("summary-score").textContent = averageScore === null ? "—" : `${averageScore.toFixed(1)} / 3`;
-    $("summary-subtitle").textContent = `${EXERCISES[this.exerciseId].title} session · ${summary.repetitions} repetitions completed.`;
+    $("summary-subtitle").textContent = `${this.exerciseById.get(this.exerciseId).content.title} session · ${summary.repetitions} repetitions completed.`;
     $("finish-button").disabled = false;
     $("finish-button").textContent = "Finish workout";
     $("camera-rep-badge").classList.add("hidden");
@@ -791,7 +535,7 @@ class WorkoutApp {
       return;
     }
     const minutes = this.activeElapsed() / 60000;
-    const estimate = EXERCISES[this.exerciseId].met * 3.5 * weight / 200 * minutes;
+    const estimate = this.exerciseById.get(this.exerciseId).content.energy_met * 3.5 * weight / 200 * minutes;
     $("calories-value").textContent = `${estimate.toFixed(1)} kcal`;
   }
 
@@ -987,6 +731,7 @@ class WorkoutApp {
       this.settings.motion = !this.settings.motion;
       this.setSwitch($("motion-switch"), this.settings.motion);
       document.body.classList.toggle("reduce-motion", this.settings.motion);
+      this.referencePlayer.setReducedMotion(this.settings.motion);
     }
     this.saveSettings();
   }

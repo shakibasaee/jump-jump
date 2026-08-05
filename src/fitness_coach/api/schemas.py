@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from fitness_coach.catalog import ExerciseContent
 from fitness_coach.domain import (
     AnalysisResult,
     CoordinateSpace,
@@ -60,6 +61,49 @@ class ExerciseResponse(ApiModel):
     version: int
     required_landmarks: tuple[LandmarkName, ...]
     phases: tuple[str, ...]
+    content: "ExerciseContentResponse"
+
+
+class CameraProtocolResponse(ApiModel):
+    protocol_version: int
+    supported_views: tuple[str, ...]
+    preferred_view: str
+    camera_height_instruction: str
+    distance_instruction: str
+    framing_instruction: str
+    floor_visible: bool
+    full_body_required: bool
+
+
+class DemonstrationAssetResponse(ApiModel):
+    asset_id: str
+    media_url: str
+    poster_url: str
+    media_type: str
+    duration_ms: int
+    checksum_sha256: str
+    license_name: str
+    license_url: str | None
+    ownership: str
+    viewpoint: str
+    protocol_version: int
+    accessibility_label: str
+    transcript: str
+    reference_motion_id: str | None
+
+
+class ExerciseContentResponse(ApiModel):
+    schema_version: Literal[1]
+    exercise_id: str
+    title: str
+    short_description: str
+    category: str
+    display_order: int
+    energy_met: float
+    setup_summary: str
+    cues: tuple[str, ...]
+    camera: CameraProtocolResponse
+    demonstrations: tuple[DemonstrationAssetResponse, ...]
 
 
 class StartSessionRequest(ApiModel):
@@ -212,13 +256,16 @@ class SessionRecordResponse(ApiModel):
     sets: tuple[SetSummaryResponse, ...]
 
 
-def exercise_response(definition: ExerciseDefinition) -> ExerciseResponse:
+def exercise_response(
+    definition: ExerciseDefinition, content: ExerciseContent
+) -> ExerciseResponse:
     return ExerciseResponse(
         exercise_id=definition.exercise_id,
         display_name=definition.display_name,
         version=definition.version,
         required_landmarks=tuple(sorted(definition.required_landmarks)),
         phases=definition.phase_ids,
+        content=ExerciseContentResponse.model_validate(content.model_dump(mode="json")),
     )
 
 

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <title id="title">Vertical jump reference movement</title><desc id="desc">A simplified front-view figure demonstrating a vertical jump and soft landing.</desc>
+  <rect width="640" height="360" fill="#122019"/><path d="M72 293H568" stroke="#a7b5ac" stroke-opacity=".45" stroke-width="4"/>
+  <path d="M320 36v53m-24-29h48" stroke="#c8f03d" stroke-linecap="round" stroke-width="8"/><circle cx="320" cy="112" r="24" fill="#c8f03d"/><path d="M320 139v88l-48 59m48-59 48 59m-48-59-74-55m74 55 74-55m-74 55-42 54m42-54 42 54" fill="none" stroke="#eaf3e9" stroke-linecap="round" stroke-linejoin="round" stroke-width="17"/>
+  <text x="320" y="333" text-anchor="middle" fill="#eaf3e9" font-family="system-ui,sans-serif" font-size="20" font-weight="700">Vertical jump · front view</text>
+</svg>

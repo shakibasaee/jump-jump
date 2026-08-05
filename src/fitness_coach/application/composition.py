@@ -6,6 +6,7 @@ from importlib.metadata import EntryPoint
 from pathlib import Path
 
 from fitness_coach.application.service import FitnessCoachService
+from fitness_coach.catalog import ExerciseContentRegistry, load_content_directory
 from fitness_coach.config import Settings, StorageBackend
 from fitness_coach.exercises import (
     ExerciseRegistry,
@@ -56,6 +57,7 @@ class ApplicationContainer:
 
     settings: Settings
     registry: ExerciseRegistry
+    content: ExerciseContentRegistry
     store: SessionStore
     pose_store: PoseSampleStore
     lease_store: SessionLeaseStore
@@ -96,6 +98,7 @@ def build_application(
     settings: Settings | None = None,
     *,
     config_directory: Path | None = None,
+    content_directory: Path | None = None,
     store: SessionStore | None = None,
     load_plugins: bool = True,
     discovered_plugins: Iterable[EntryPoint] | None = None,
@@ -108,6 +111,17 @@ def build_application(
         load_plugins=load_plugins,
         discovered_plugins=discovered_plugins,
     )
+    content = ExerciseContentRegistry(
+        load_content_directory(
+            content_directory or resolved_settings.exercise_content_directory
+        )
+    )
+    definition_ids = frozenset(registry.definitions)
+    content_ids = frozenset(item.exercise_id for item in content.all())
+    if definition_ids != content_ids:
+        raise CompositionError(
+            "exercise analyzer and presentation content identifiers must match"
+        )
     if store is not None:
         resolved_store = store
     elif resolved_settings.storage_backend is StorageBackend.SQLITE:
@@ -147,6 +161,7 @@ def build_application(
     return ApplicationContainer(
         settings=resolved_settings,
         registry=registry,
+        content=content,
         store=resolved_store,
         pose_store=pose_store,
         lease_store=lease_store,

@@ -208,7 +208,8 @@ h1, h2, p { text-wrap: pretty; }
 .coach-panel { display: flex; flex-direction: column; padding-top: 74px; }
 .demo-panel, .live-panel { padding: 24px; border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-soft); }
 .movement-demo { position: relative; height: 300px; overflow: hidden; margin: 20px 0 18px; border-radius: var(--radius-lg); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 24%, var(--surface-soft)), var(--surface-soft)); }
-.exercise-media { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.exercise-media { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #122019; }
+.exercise-media:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 .movement-demo.media-active .floor-line,
 .movement-demo.media-active .demo-person { visibility: hidden; }
 .floor-line { position: absolute; left: 12%; right: 12%; bottom: 36px; height: 2px; background: color-mix(in srgb, var(--text) 16%, transparent); }
@@ -231,6 +232,9 @@ h1, h2, p { text-wrap: pretty; }
 .cue-list { display: grid; gap: 9px; }
 .cue-list p { display: flex; align-items: center; gap: 11px; margin: 0; color: var(--text-soft); font-size: 12px; }
 .cue-list span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--surface-soft); color: var(--text); font-size: 9px; font-weight: 800; }
+.reference-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 10px; }
+.reference-controls .compact { min-height: 34px; padding: 8px 10px; font-size: 10px; }
+.reference-status { min-height: 32px; margin: 0 0 12px; color: var(--text-soft); font-size: 11px; line-height: 1.45; }
 
 .sound-toggle { border: 0; background: transparent; color: var(--text-soft); cursor: pointer; font-size: 11px; font-weight: 800; }
 .rep-display { display: flex; align-items: baseline; gap: 10px; margin: 30px 0 26px; }

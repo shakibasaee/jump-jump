@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <title id="title">Squat reference movement</title><desc id="desc">A simplified side-view figure demonstrating a controlled squat.</desc>
+  <rect width="640" height="360" fill="#122019"/><path d="M72 293H568" stroke="#a7b5ac" stroke-opacity=".45" stroke-width="4"/>
+  <circle cx="320" cy="78" r="24" fill="#c8f03d"/><path d="M320 105v88l-63 53m63-53 60 53m-60-53-57-64m57 64 62-64m-63 117-52 46m52-46 50 46" fill="none" stroke="#eaf3e9" stroke-linecap="round" stroke-linejoin="round" stroke-width="17"/>
+  <text x="320" y="333" text-anchor="middle" fill="#eaf3e9" font-family="system-ui,sans-serif" font-size="20" font-weight="700">Controlled squat · side view</text>
+</svg>

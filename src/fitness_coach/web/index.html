@@ -47,35 +47,14 @@
               <p class="eyebrow">Step one</p>
               <h2 id="choose-title">Choose your movement</h2>
             </div>
-            <span class="exercise-count">2 movements</span>
+            <span class="exercise-count" id="exercise-count">Loading movements…</span>
           </div>
 
-          <div class="exercise-grid" role="radiogroup" aria-label="Exercise">
-            <button class="exercise-card selected" data-exercise="squat" role="radio" aria-checked="true">
-              <span class="card-topline"><span class="exercise-number">01</span><span class="pill">Strength</span></span>
-              <span class="mini-motion squat-motion" aria-hidden="true">
-                <i class="head"></i><i class="torso"></i><i class="arm a1"></i><i class="arm a2"></i><i class="leg l1"></i><i class="leg l2"></i>
-              </span>
-              <strong>Squat</strong>
-              <small>Depth, symmetry and torso control</small>
-            </button>
+          <div class="exercise-grid" id="exercise-grid" role="radiogroup" aria-label="Exercise"></div>
 
-            <button class="exercise-card" data-exercise="vertical_jump" role="radio" aria-checked="false">
-              <span class="card-topline"><span class="exercise-number">02</span><span class="pill">Power</span></span>
-              <span class="mini-motion jump-motion" aria-hidden="true">
-                <i class="head"></i><i class="torso"></i><i class="arm a1"></i><i class="arm a2"></i><i class="leg l1"></i><i class="leg l2"></i>
-              </span>
-              <strong>Vertical jump</strong>
-              <small>Takeoff, landing and jump score</small>
-            </button>
-          </div>
+          <div class="preflight" id="camera-protocol" aria-label="Camera setup instructions"></div>
 
-          <div class="preflight">
-            <div><span aria-hidden="true">◉</span><p><strong>Give yourself room</strong><small>Keep your full body visible, including your feet.</small></p></div>
-            <div><span aria-hidden="true">◐</span><p><strong>Use a side or 45° view</strong><small>Place the camera around hip height.</small></p></div>
-          </div>
-
-          <button class="primary-button" id="prepare-button">
+          <button class="primary-button" id="prepare-button" disabled>
             <span>Prepare camera</span><span aria-hidden="true">→</span>
           </button>
           <p class="consent-copy">Your browser will ask for camera permission. Frames are analyzed locally and are not saved by this app.</p>
@@ -87,7 +66,7 @@
           <div class="studio-bar">
             <div>
               <button class="back-button" id="back-button" aria-label="Return to exercise selection">←</button>
-              <div><p class="eyebrow" id="studio-mode">Live workout</p><h1 id="studio-title">Squat</h1></div>
+              <div><p class="eyebrow" id="studio-mode">Live workout</p><h1 id="studio-title">Select an exercise</h1></div>
             </div>
             <div class="live-status" id="live-status"><span></span>Camera setup</div>
           </div>
@@ -128,15 +107,17 @@
 
         <aside class="coach-panel">
           <section class="demo-panel" id="demo-panel" aria-labelledby="demo-title">
-            <div class="panel-heading"><div><p class="eyebrow">Move like this</p><h2 id="demo-title">Squat pattern</h2></div><span class="loop-label">Loop</span></div>
+            <div class="panel-heading"><div><p class="eyebrow">Move like this</p><h2 id="demo-title">Reference movement</h2></div><span class="loop-label">Loop</span></div>
             <div class="movement-demo" id="movement-demo" aria-label="Animated squat demonstration">
-              <img class="exercise-media hidden" id="exercise-media" alt="" referrerpolicy="no-referrer" />
-              <div class="floor-line"></div>
-              <div class="demo-person squat-person" aria-hidden="true">
-                <i class="head"></i><i class="torso"></i><i class="upper-arm left"></i><i class="upper-arm right"></i><i class="thigh left"></i><i class="thigh right"></i><i class="shin left"></i><i class="shin right"></i>
-              </div>
+              <video class="exercise-media" id="exercise-media" muted loop playsinline tabindex="0"></video>
               <span class="motion-caption" id="motion-caption">Hips back · Chest tall</span>
             </div>
+            <div class="reference-controls" aria-label="Reference-player controls">
+              <button class="secondary-button compact" id="reference-play" type="button" aria-pressed="false">Play reference</button>
+              <button class="secondary-button compact" id="reference-slower" type="button" aria-pressed="false">0.5×</button>
+              <button class="secondary-button compact" id="reference-normal" type="button" aria-pressed="true">1×</button>
+            </div>
+            <p class="reference-status" id="reference-status" role="status" aria-live="polite">Loading reference demonstration.</p>
             <div class="cue-list" id="cue-list">
               <p><span>01</span>Keep your whole foot grounded</p>
               <p><span>02</span>Track knees in line with toes</p>

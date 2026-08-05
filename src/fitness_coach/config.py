@@ -12,6 +12,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 DEFAULT_EXERCISE_CONFIG_DIRECTORY = (
     Path(__file__).resolve().parent / "resources" / "exercises"
 )
+DEFAULT_EXERCISE_CONTENT_DIRECTORY = (
+    Path(__file__).resolve().parent / "resources" / "content"
+)
 
 
 class Environment(StrEnum):
@@ -56,6 +59,7 @@ class Settings(BaseSettings):
     log_json: bool = False
     service_name: str = Field(default="fitness-coach", min_length=1)
     exercise_config_directory: Path = DEFAULT_EXERCISE_CONFIG_DIRECTORY
+    exercise_content_directory: Path = DEFAULT_EXERCISE_CONTENT_DIRECTORY
     session_rest_after_ms: int = Field(default=30_000, ge=1)
     api_host: str = Field(default="127.0.0.1", min_length=1)
     api_port: int = Field(default=8000, ge=1, le=65_535)

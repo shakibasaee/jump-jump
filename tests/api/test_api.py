@@ -33,6 +33,12 @@ def test_health_catalog_and_openapi(client: TestClient) -> None:
         "squat",
         "vertical_jump",
     ]
+    squat = catalog.json()[0]
+    assert squat["content"]["camera"]["preferred_view"] == "side"
+    asset = squat["content"]["demonstrations"][0]
+    assert asset["media_url"].startswith("/assets/media/")
+    assert asset["ownership"] == "owned"
+    assert len(asset["checksum_sha256"]) == 64
     assert "/v1/sessions/{session_id}/frames" in schema.json()["paths"]
 
 
@@ -41,6 +47,10 @@ def test_workout_home_and_assets_are_served(client: TestClient) -> None:
     stylesheet = client.get("/assets/app.css")
     application = client.get("/assets/app.js")
     replay = client.get("/assets/replay.js")
+    catalog_module = client.get("/assets/catalog.js")
+    reference_player = client.get("/assets/reference-player.js")
+    squat_media = client.get("/assets/media/squat_reference_v1.webm")
+    jump_media = client.get("/assets/media/vertical_jump_reference_v1.webm")
     favicon = client.get("/favicon.ico")
     review = client.get("/review")
     review_script = client.get("/assets/review.js")
@@ -53,8 +63,15 @@ def test_workout_home_and_assets_are_served(client: TestClient) -> None:
     assert "--accent:" in stylesheet.text
     assert application.status_code == 200
     assert "class WorkoutApp" in application.text
+    assert "const EXERCISES" not in application.text
     assert replay.status_code == 200
     assert "class PoseReplayBuffer" in replay.text
+    assert catalog_module.status_code == 200
+    assert "renderExerciseCards" in catalog_module.text
+    assert reference_player.status_code == 200
+    assert "class ReferencePlayer" in reference_player.text
+    assert squat_media.headers["content-type"].startswith("video/webm")
+    assert jump_media.headers["content-type"].startswith("video/webm")
     assert favicon.status_code == 204
     assert not favicon.content
     assert review.status_code == 200
