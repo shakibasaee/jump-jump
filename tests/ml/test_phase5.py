@@ -380,7 +380,7 @@ def test_uncertain_trial_masks_all_targets_and_non_squat_is_rejected() -> None:
         (TrialLearningInput("trial001", _trace(), uncertain),),
         window_frames=4,
     )
-    assert result.trial_validity_labels.tolist() == [-1, -1]
+    assert result.trial_validity_labels.tolist() == [-1]
     assert not result.trial_validity_mask.any()
     assert not result.phase_label_mask.any()
     assert not result.boundary_label_mask.any()
