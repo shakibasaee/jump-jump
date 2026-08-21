@@ -4,6 +4,11 @@ This directory holds versioned, non-identifying dataset specifications and
 synthetic examples. It must not contain names, contact details, signed consent
 forms, participant-ID lookup tables, or raw participant video in Git.
 
+The active first-ML annotation contract is squat-only schema v2 with four tasks.
+The broader manifest can describe future exercises, but the Phase 5 feature builder
+rejects non-squat sources. Do not collect the larger pilot until the squat v2
+protocol thresholds and inter-rater instructions pass the calibration dry-run.
+
 ## Layout
 
 - `schemas/`: generated JSON Schemas for manifests and normalized annotations.

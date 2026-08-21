@@ -27,3 +27,13 @@ artifact version.
 Every supported exercise resolves to a reviewed, checksummed reference artifact
 that passes corruption, completeness, plausibility, and reproducibility checks.
 See [TODO.md](../TODO.md) for tasks.
+
+## Current implementation boundary
+
+The artifact contract, deterministic builder, verified file and directory
+loaders, immutable registry, artifact-tamper detection, and optional source-media
+checksum verification are implemented. Loading fails closed before an artifact
+can enter comparison. Reviewed reference traces for every exercise, automated
+pose extraction from demonstrations, bone plausibility, and protocol-level
+activation remain evidence tasks; recorded checksums alone do not make a trace a
+valid movement reference.

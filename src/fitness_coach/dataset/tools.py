@@ -15,8 +15,10 @@ from typing import Any
 from fitness_coach.dataset.schema import (
     EXERCISE_FORM_ERRORS,
     EXERCISE_PHASES,
+    SQUAT_FORM_ERROR_VIEWS,
     DatasetManifest,
     DatasetSplit,
+    FormErrorState,
     SplitAssignment,
     SplitManifest,
     TrialAnnotation,
@@ -63,6 +65,8 @@ def validate_dataset(
             if annotation.trial_id != trial.trial_id:
                 issues.append(f"annotation trial mismatch: {relative}")
             exercise_id = trial.protocol.exercise_id
+            if annotation.exercise_id != exercise_id:
+                issues.append(f"annotation exercise mismatch: {relative}")
             invalid_phases = sorted(
                 {
                     item.phase_id
@@ -87,9 +91,27 @@ def validate_dataset(
                     f"invalid {exercise_id} form labels in {relative}: "
                     + ", ".join(invalid_errors)
                 )
+            if exercise_id == "squat":
+                unsupported = sorted(
+                    {
+                        item.label
+                        for item in annotation.form_errors
+                        if item.state is not FormErrorState.UNOBSERVABLE
+                        and trial.camera_view.value
+                        not in SQUAT_FORM_ERROR_VIEWS.get(item.label, frozenset())
+                    }
+                )
+                if unsupported:
+                    issues.append(
+                        f"squat form labels not observable from "
+                        f"{trial.camera_view.value} in {relative}: "
+                        + ", ".join(unsupported)
+                    )
             spans = [item.span for item in annotation.reps]
             spans.extend(item.span for item in annotation.phases)
-            spans.extend(item.span for item in annotation.form_errors)
+            spans.extend(
+                item.span for item in annotation.form_errors if item.span is not None
+            )
             spans.extend(item.span for item in annotation.occlusions)
             if any(span.end_ms > trial.duration_ms for span in spans):
                 issues.append(f"annotation exceeds trial duration: {relative}")
@@ -199,16 +221,15 @@ def form_label_agreement(
         comparable_trials += 1
         for first, second in itertools.combinations(trial_annotations, 2):
             rep_indexes = {rep.rep_index for rep in (*first.reps, *second.reps)} or {0}
-            first_labels = _labels_by_rep(first)
-            second_labels = _labels_by_rep(second)
+            first_labels = _form_observations(first)
+            second_labels = _form_observations(second)
             for rep_index in rep_indexes:
                 for label in selected_labels:
-                    observations[label].append(
-                        (
-                            label in first_labels.get(rep_index, set()),
-                            label in second_labels.get(rep_index, set()),
-                        )
-                    )
+                    first_value = first_labels.get((rep_index, label))
+                    second_value = second_labels.get((rep_index, label))
+                    if first_value is None or second_value is None:
+                        continue
+                    observations[label].append((first_value, second_value))
     reports: list[LabelAgreement] = []
     for label in sorted(selected_labels):
         pairs = observations[label]
@@ -238,10 +259,13 @@ def form_label_agreement(
     )
 
 
-def _labels_by_rep(annotation: TrialAnnotation) -> dict[int, set[str]]:
-    result: dict[int, set[str]] = defaultdict(set)
+def _form_observations(annotation: TrialAnnotation) -> dict[tuple[int, str], bool]:
+    result: dict[tuple[int, str], bool] = {}
     for error in annotation.form_errors:
-        result[error.rep_index or 0].add(error.label)
+        if error.state in (FormErrorState.PRESENT, FormErrorState.ABSENT):
+            result[(error.rep_index, error.label)] = (
+                error.state is FormErrorState.PRESENT
+            )
     return result
 
 

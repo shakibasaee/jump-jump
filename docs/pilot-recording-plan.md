@@ -1,8 +1,15 @@
 # Pilot recording plan
 
+> **Collection gate:** Large-scale recording is blocked until the squat protocol
+> and squat-v2 annotation taxonomy are frozen. Before recruitment, run
+> only a small engineering dry-run to find ambiguous instructions and capture
+> failures. Do not collect hundreds of clips against a protocol that is still
+> changing. The live gate is tracked in [TODO.md](../TODO.md).
+
 ## Objective and scope
 
-Recruit 12-16 consenting adults for a feasibility pilot (the permitted target
+After the engineering dry-run passes, recruit 12-16 consenting adults for a
+**squat-only** feasibility pilot (the permitted target
 range is 10-20). The pilot tests capture, protocol comprehension, annotation,
 failure detection, and governance—not health outcomes, injury risk, or clinical
 validity. Recruitment must not begin until the consent and privacy materials are
@@ -18,8 +25,9 @@ approved for the actual jurisdiction and organization.
   least three concrete models, 720p and 1080p or better, and 30/60 fps where
   available.
 - Keep all sessions and devices from one participant in the same split.
-- For each exercise, target two protocol-conforming trials, two trials with one
-  clearly observable labeled deviation, and assigned failure-condition trials.
+- For squat, target two protocol-conforming trials, trials covering the three
+  observable labels, and assigned failure-condition trials. Do not force every
+  person to demonstrate every deviation.
 
 Incorrect repetitions mean deviations the participant can demonstrate
 comfortably. Never instruct pain, instability, maximal fatigue, dangerous
@@ -34,8 +42,8 @@ Stop immediately on discomfort, dizziness, loss of balance, or withdrawal.
    camera view, lighting, and protocol version.
 3. Rehearse the protocol off-camera. Capture the valid starting position and
    full movement envelope using the Phase 1 camera requirements.
-4. Record squat, push-up, and vertical jump in a counterbalanced order. A
-   participant may skip any exercise without losing consent for completed ones.
+4. Record bodyweight squat only. Push-up, vertical jump, and exercise-recognition
+   collection are deferred until this first target passes its frozen benchmark.
 5. Capture only pre-assigned, ethically acceptable form and failure variations.
 6. Review framing and file integrity, calculate SHA-256, and record deviations.
 7. Ask whether the participant still agrees to retain the recordings and provide
@@ -72,6 +80,7 @@ participant's comfortable self-selected range.
   more than 20% of trials.
 - Review coverage after 6 and 12 participants; adjust recruitment without moving
   an already frozen subject between splits.
-- Double-annotate at least 25% of trials, stratified across exercises, views,
-  form labels, and failure cases. Increase the audit sample for labels with weak
+- Double-annotate at least 25% of trials, stratified across supported views, the
+  three form labels, uncertainty states, and failure cases. Increase the audit
+  sample for labels with weak
   agreement or very low prevalence.

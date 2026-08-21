@@ -44,11 +44,11 @@ def test_dataset_validation_checks_annotation_trial_and_duration(
     data["sessions"] = [data["sessions"][0]]
     data["participants"] = [data["participants"][0]]
     data["trials"][0]["duration_ms"] = 1000
+    data["trials"][0]["camera_view"] = "side_left"
     data["trials"][0]["annotation_paths"] = ["wrong.json", "missing.json"]
     wrong = json.loads(ANNOTATIONS[0].read_text(encoding="utf-8"))
     wrong["trial_id"] = "trial999"
     wrong["phases"][0]["phase_id"] = "descent"
-    wrong["form_errors"][0]["label"] = "hip_sag"
     (tmp_path / "wrong.json").write_text(json.dumps(wrong), encoding="utf-8")
     local_manifest = tmp_path / "manifest.json"
     local_manifest.write_text(json.dumps(data), encoding="utf-8")
@@ -56,22 +56,20 @@ def test_dataset_validation_checks_annotation_trial_and_duration(
     _, issues = validate_dataset(local_manifest, require_files=False)
     assert "annotation trial mismatch: wrong.json" in issues
     assert "invalid squat phase labels in wrong.json: descent" in issues
-    assert "invalid squat form labels in wrong.json: hip_sag" in issues
+    assert (
+        "squat form labels not observable from side_left in wrong.json: "
+        "left_right_knee_timing_difference"
+    ) in issues
     assert "annotation exceeds trial duration: wrong.json" in issues
     assert "missing annotation: missing.json" in issues
 
 
-def test_cvat_vocabulary_matches_validated_labels() -> None:
+def test_active_cvat_vocabulary_matches_validated_squat_labels() -> None:
     vocabulary = json.loads(
-        (ROOT / "dataset" / "cvat" / "labels-v1.json").read_text(encoding="utf-8")
+        (ROOT / "dataset" / "cvat" / "labels-squat-v2.json").read_text(encoding="utf-8")
     )
-    assert {
-        exercise: set(labels) for exercise, labels in vocabulary["phase_values"].items()
-    } == {exercise: set(labels) for exercise, labels in EXERCISE_PHASES.items()}
-    assert {
-        exercise: set(labels)
-        for exercise, labels in vocabulary["form_error_values"].items()
-    } == {exercise: set(labels) for exercise, labels in EXERCISE_FORM_ERRORS.items()}
+    assert set(vocabulary["phase_values"]) == EXERCISE_PHASES["squat"]
+    assert set(vocabulary["form_error_definitions"]) == EXERCISE_FORM_ERRORS["squat"]
 
 
 def test_subject_splits_are_deterministic_disjoint_and_difficult() -> None:
@@ -125,10 +123,11 @@ def test_form_label_agreement_reports_prevalence_and_kappa() -> None:
     assert report.annotation_files == 2
     assert report.comparable_trials == 1
     assert labels["insufficient_depth"].cohens_kappa == pytest.approx(1)
-    assert labels["knee_inward"].cohens_kappa == pytest.approx(-1)
-    assert labels["knee_inward"].positive_prevalence == pytest.approx(0.5)
+    timing = labels["left_right_knee_timing_difference"]
+    assert timing.cohens_kappa == pytest.approx(0)
+    assert timing.positive_prevalence == pytest.approx(0.25)
 
-    empty = form_label_agreement([annotations[0]], labels=["heel_lift"])
+    empty = form_label_agreement([annotations[0]], labels=["insufficient_depth"])
     assert empty.labels == ()
 
 

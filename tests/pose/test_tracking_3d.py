@@ -11,9 +11,7 @@ def detection(timestamp: int, x: float) -> PoseFrame:
         timestamp_ms=timestamp,
         landmarks={
             LandmarkName.NOSE: Landmark(name=LandmarkName.NOSE, x=x, y=0.2),
-            LandmarkName.LEFT_HIP: Landmark(
-                name=LandmarkName.LEFT_HIP, x=x, y=0.6
-            ),
+            LandmarkName.LEFT_HIP: Landmark(name=LandmarkName.LEFT_HIP, x=x, y=0.6),
         },
         track_id="detector-unstable",
     )

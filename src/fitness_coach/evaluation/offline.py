@@ -13,6 +13,8 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+from fitness_coach.ml.schema import PredictionProvenance
+
 
 @dataclass(frozen=True, slots=True)
 class EvaluationMetrics:
@@ -118,6 +120,7 @@ def evaluate_records(
     for record in records:
         truth = record["ground_truth"]
         prediction = record["prediction"]
+        PredictionProvenance.model_validate(prediction.get("provenance"))
         truth_reps = truth.get("rep_timestamps_ms", [])
         predicted_reps = prediction.get("rep_timestamps_ms", [])
         rep_errors.append(float(abs(len(predicted_reps) - len(truth_reps))))

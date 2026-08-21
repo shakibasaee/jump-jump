@@ -11,34 +11,25 @@ import numpy as np
 import numpy.typing as npt
 
 from fitness_coach.dataset.schema import (
+    AnnotationState,
     DatasetManifest,
     DatasetSplit,
+    FormErrorState,
     SplitManifest,
+    SquatLearningTask,
     TrialAnnotation,
     TrialValidity,
 )
 from fitness_coach.evaluation.pose_schema import PoseTrace
 from fitness_coach.ml.features import JOINTS, extract_sequence_features
-from fitness_coach.ml.schema import FORM_ERROR_LABELS
-
-EXERCISE_LABELS = ("squat", "push_up", "vertical_jump")
-PHASE_LABELS = (
-    "background",
-    "squat.standing",
-    "squat.eccentric",
-    "squat.bottom",
-    "squat.concentric",
-    "push_up.high_plank",
-    "push_up.descent",
-    "push_up.bottom",
-    "push_up.ascent",
-    "vertical_jump.ready",
-    "vertical_jump.countermovement",
-    "vertical_jump.propulsion",
-    "vertical_jump.flight",
-    "vertical_jump.landing",
-    "vertical_jump.recovery",
+from fitness_coach.ml.squat_target import (
+    SQUAT_FORM_ERROR_LABELS,
+    SQUAT_PHASE_LABELS,
+    TRIAL_VALIDITY_LABELS,
 )
+
+PHASE_LABELS = SQUAT_PHASE_LABELS
+FORM_ERROR_LABELS = SQUAT_FORM_ERROR_LABELS
 
 FloatArray = npt.NDArray[np.float32]
 IntArray = npt.NDArray[np.int64]
@@ -57,11 +48,14 @@ class WindowDataset:
     features: FloatArray
     frame_mask: BoolArray
     confidence_masks: FloatArray
-    exercise_labels: IntArray
     phase_labels: IntArray
+    phase_label_mask: BoolArray
     boundary_labels: FloatArray
-    invalid_labels: IntArray
+    boundary_label_mask: BoolArray
+    trial_validity_labels: IntArray
+    trial_validity_mask: BoolArray
     form_error_labels: FloatArray
+    form_error_mask: BoolArray
     trial_ids: tuple[str, ...]
     participant_ids: tuple[str, ...]
     splits: tuple[str, ...]
@@ -77,8 +71,9 @@ class WindowDataset:
         path.parent.mkdir(parents=True, exist_ok=True)
         metadata = json.dumps(
             {
-                "schema_version": 1,
-                "exercise_labels": EXERCISE_LABELS,
+                "schema_version": 2,
+                "exercise_id": "squat",
+                "trial_validity_labels": TRIAL_VALIDITY_LABELS,
                 "phase_labels": PHASE_LABELS,
                 "form_error_labels": FORM_ERROR_LABELS,
                 "feature_names": self.feature_names,
@@ -90,11 +85,14 @@ class WindowDataset:
             features=self.features,
             frame_mask=self.frame_mask,
             confidence_masks=self.confidence_masks,
-            exercise_labels=self.exercise_labels,
             phase_labels=self.phase_labels,
+            phase_label_mask=self.phase_label_mask,
             boundary_labels=self.boundary_labels,
-            invalid_labels=self.invalid_labels,
+            boundary_label_mask=self.boundary_label_mask,
+            trial_validity_labels=self.trial_validity_labels,
+            trial_validity_mask=self.trial_validity_mask,
             form_error_labels=self.form_error_labels,
+            form_error_mask=self.form_error_mask,
             trial_ids=np.asarray(self.trial_ids),
             participant_ids=np.asarray(self.participant_ids),
             splits=np.asarray(self.splits),
@@ -105,17 +103,20 @@ class WindowDataset:
     def load(cls, path: Path) -> WindowDataset:
         with np.load(path, allow_pickle=False) as archive:
             metadata = json.loads(str(archive["metadata"].item()))
-            if metadata.get("schema_version") != 1:
+            if metadata.get("schema_version") != 2:
                 raise ValueError("unsupported feature dataset schema version")
             return cls(
                 features=archive["features"].astype(np.float32),
                 frame_mask=archive["frame_mask"].astype(np.bool_),
                 confidence_masks=archive["confidence_masks"].astype(np.float32),
-                exercise_labels=archive["exercise_labels"].astype(np.int64),
                 phase_labels=archive["phase_labels"].astype(np.int64),
+                phase_label_mask=archive["phase_label_mask"].astype(np.bool_),
                 boundary_labels=archive["boundary_labels"].astype(np.float32),
-                invalid_labels=archive["invalid_labels"].astype(np.int64),
+                boundary_label_mask=archive["boundary_label_mask"].astype(np.bool_),
+                trial_validity_labels=archive["trial_validity_labels"].astype(np.int64),
+                trial_validity_mask=archive["trial_validity_mask"].astype(np.bool_),
                 form_error_labels=archive["form_error_labels"].astype(np.float32),
+                form_error_mask=archive["form_error_mask"].astype(np.bool_),
                 trial_ids=tuple(str(item) for item in archive["trial_ids"]),
                 participant_ids=tuple(str(item) for item in archive["participant_ids"]),
                 splits=tuple(str(item) for item in archive["splits"]),
@@ -161,12 +162,16 @@ def build_window_dataset(
             raise ValueError(f"annotation is not adjudicated: {item.trial_id}")
         participant = session_participant[trial.session_id]
         exercise = trial.protocol.exercise_id
+        if exercise != "squat" or item.annotation.exercise_id != "squat":
+            raise ValueError(
+                f"first ML target accepts squat trials only: {item.trial_id}"
+            )
         sequence = extract_sequence_features(
             item.trace, confidence_threshold=confidence_threshold
         )
         feature_names = sequence.feature_names()
         matrix = sequence.matrix()
-        labels = _frame_labels(sequence.timestamps_ms, exercise, item.annotation)
+        labels = _frame_labels(sequence.timestamps_ms, item.annotation)
         for start in range(0, sequence.frames, stride_frames):
             rows.append(
                 _window(
@@ -179,7 +184,6 @@ def build_window_dataset(
                     trial_id=item.trial_id,
                     participant_id=participant,
                     split=split_map[participant],
-                    exercise=exercise,
                     annotation=item.annotation,
                 )
             )
@@ -197,17 +201,30 @@ def build_window_dataset(
         confidence_masks=np.stack(
             [cast(FloatArray, row["confidence"]) for row in rows]
         ).astype(np.float32),
-        exercise_labels=np.asarray([row["exercise"] for row in rows], dtype=np.int64),
         phase_labels=np.stack([cast(IntArray, row["phase"]) for row in rows]).astype(
             np.int64
         ),
+        phase_label_mask=np.stack(
+            [cast(BoolArray, row["phase_mask"]) for row in rows]
+        ).astype(np.bool_),
         boundary_labels=np.stack(
             [cast(FloatArray, row["boundary"]) for row in rows]
         ).astype(np.float32),
-        invalid_labels=np.asarray([row["invalid"] for row in rows], dtype=np.int64),
+        boundary_label_mask=np.stack(
+            [cast(BoolArray, row["boundary_mask"]) for row in rows]
+        ).astype(np.bool_),
+        trial_validity_labels=np.asarray(
+            [row["trial_validity"] for row in rows], dtype=np.int64
+        ),
+        trial_validity_mask=np.asarray(
+            [row["trial_validity_mask"] for row in rows], dtype=np.bool_
+        ),
         form_error_labels=np.stack(
             [cast(FloatArray, row["form"]) for row in rows]
         ).astype(np.float32),
+        form_error_mask=np.stack(
+            [cast(BoolArray, row["form_mask"]) for row in rows]
+        ).astype(np.bool_),
         trial_ids=tuple(str(row["trial_id"]) for row in rows),
         participant_ids=tuple(str(row["participant_id"]) for row in rows),
         splits=tuple(str(row["split"]) for row in rows),
@@ -216,36 +233,41 @@ def build_window_dataset(
 
 
 def _frame_labels(
-    timestamps: IntArray, exercise: str, annotation: TrialAnnotation
-) -> tuple[IntArray, FloatArray]:
-    phase = np.zeros(len(timestamps), dtype=np.int64)
+    timestamps: IntArray, annotation: TrialAnnotation
+) -> tuple[IntArray, BoolArray, FloatArray, BoolArray]:
+    phase = np.full(len(timestamps), -1, dtype=np.int64)
+    phase_mask = np.zeros(len(timestamps), dtype=np.bool_)
     boundary = np.zeros((len(timestamps), 2), dtype=np.float32)
-    for item in annotation.phases:
-        key = f"{exercise}.{item.phase_id}"
-        label = PHASE_LABELS.index(key)
-        phase[(timestamps >= item.span.start_ms) & (timestamps < item.span.end_ms)] = (
-            label
-        )
-    for rep in annotation.reps:
-        start = int(np.argmin(np.abs(timestamps - rep.span.start_ms)))
-        end = int(np.argmin(np.abs(timestamps - rep.span.end_ms)))
-        boundary[start, 0] = 1
-        boundary[end, 1] = 1
-    return phase, boundary
+    boundary_mask = np.zeros(len(timestamps), dtype=np.bool_)
+    if _task_is_annotated(annotation, SquatLearningTask.PHASE_CLASSIFICATION):
+        for item in annotation.phases:
+            label = PHASE_LABELS.index(item.phase_id)
+            selected = (timestamps >= item.span.start_ms) & (
+                timestamps < item.span.end_ms
+            )
+            phase[selected] = label
+            phase_mask[selected] = True
+    if _task_is_annotated(annotation, SquatLearningTask.REP_BOUNDARY_DETECTION):
+        boundary_mask[:] = True
+        for rep in annotation.reps:
+            start = int(np.argmin(np.abs(timestamps - rep.span.start_ms)))
+            end = int(np.argmin(np.abs(timestamps - rep.span.end_ms)))
+            boundary[start, 0] = 1
+            boundary[end, 1] = 1
+    return phase, phase_mask, boundary, boundary_mask
 
 
 def _window(
     matrix: FloatArray,
     confidence: FloatArray,
     timestamps: IntArray,
-    labels: tuple[IntArray, FloatArray],
+    labels: tuple[IntArray, BoolArray, FloatArray, BoolArray],
     *,
     start: int,
     size: int,
     trial_id: str,
     participant_id: str,
     split: DatasetSplit,
-    exercise: str,
     annotation: TrialAnnotation,
 ) -> dict[str, object]:
     end = min(start + size, matrix.shape[0])
@@ -254,30 +276,72 @@ def _window(
     confidences = np.zeros((size, len(JOINTS)), dtype=np.float32)
     frame_mask = np.zeros(size, dtype=np.bool_)
     phase = np.full(size, -1, dtype=np.int64)
+    phase_mask = np.zeros(size, dtype=np.bool_)
     boundary = np.zeros((size, 2), dtype=np.float32)
+    boundary_mask = np.zeros(size, dtype=np.bool_)
     features[:count], confidences[:count] = matrix[start:end], confidence[start:end]
     frame_mask[:count] = True
-    phase[:count], boundary[:count] = labels[0][start:end], labels[1][start:end]
+    phase[:count], phase_mask[:count] = labels[0][start:end], labels[1][start:end]
+    boundary[:count], boundary_mask[:count] = labels[2][start:end], labels[3][start:end]
     form = np.zeros(len(FORM_ERROR_LABELS), dtype=np.float32)
+    form_mask = np.zeros(len(FORM_ERROR_LABELS), dtype=np.bool_)
     window_start_ms = int(timestamps[start])
     window_end_ms = int(timestamps[end - 1])
-    for error in annotation.form_errors:
-        overlaps = (
-            error.span.start_ms <= window_end_ms
+    reps_by_index = {item.rep_index: item.span for item in annotation.reps}
+    for label_index, label in enumerate(FORM_ERROR_LABELS):
+        assessments = []
+        for error in annotation.form_errors:
+            if error.label != label:
+                continue
+            rep_span = reps_by_index[error.rep_index]
+            if (
+                rep_span.start_ms <= window_end_ms
+                and rep_span.end_ms >= window_start_ms
+            ):
+                assessments.append(error)
+        positive = any(
+            error.state is FormErrorState.PRESENT
+            and error.span is not None
+            and error.span.start_ms <= window_end_ms
             and error.span.end_ms >= window_start_ms
+            for error in assessments
         )
-        if overlaps and error.label in FORM_ERROR_LABELS:
-            form[FORM_ERROR_LABELS.index(error.label)] = 1
+        uncertain = any(
+            error.state in (FormErrorState.UNCERTAIN, FormErrorState.UNOBSERVABLE)
+            for error in assessments
+        )
+        if positive:
+            form[label_index] = 1
+            form_mask[label_index] = True
+        elif not uncertain and any(
+            error.state is FormErrorState.ABSENT for error in assessments
+        ):
+            form_mask[label_index] = True
+    validity_mask = _task_is_annotated(annotation, SquatLearningTask.TRIAL_VALIDITY)
+    validity_label = {
+        TrialValidity.INVALID: 0,
+        TrialValidity.VALID: 1,
+        TrialValidity.UNCERTAIN: -1,
+    }[annotation.trial_validity]
     return {
         "features": features,
         "confidence": confidences,
         "frame_mask": frame_mask,
-        "exercise": EXERCISE_LABELS.index(exercise),
         "phase": phase,
+        "phase_mask": phase_mask,
         "boundary": boundary,
-        "invalid": int(annotation.trial_validity is not TrialValidity.VALID),
+        "boundary_mask": boundary_mask,
+        "trial_validity": validity_label,
+        "trial_validity_mask": validity_mask,
         "form": form,
+        "form_mask": form_mask,
         "trial_id": trial_id,
         "participant_id": participant_id,
         "split": split.value,
     }
+
+
+def _task_is_annotated(annotation: TrialAnnotation, task: SquatLearningTask) -> bool:
+    return next(
+        item for item in annotation.task_statuses if item.task is task
+    ).state is (AnnotationState.ANNOTATED)

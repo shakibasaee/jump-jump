@@ -400,9 +400,7 @@ def create_app(container: ApplicationContainer | None = None) -> FastAPI:
         except WebSocketDisconnect:
             return
         except Exception as error:
-            await websocket.send_json(
-                {"code": "stream_error", "detail": str(error)}
-            )
+            await websocket.send_json({"code": "stream_error", "detail": str(error)})
             await websocket.close(code=1011)
 
     @app.get(
@@ -451,9 +449,7 @@ def create_app(container: ApplicationContainer | None = None) -> FastAPI:
         body: GrantSessionAccessRequest,
         principal: PrincipalDependency,
     ) -> Response:
-        resolved.access_store.grant(
-            session_id, principal.tenant_id, body.subject_id
-        )
+        resolved.access_store.grant(session_id, principal.tenant_id, body.subject_id)
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     @app.get(

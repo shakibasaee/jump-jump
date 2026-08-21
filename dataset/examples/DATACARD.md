@@ -8,11 +8,13 @@ four-way subject-disjoint splitting, and agreement reporting; it cannot support
 accuracy, fairness, privacy, clinical, safety, or population claims.
 
 The illustrative agreement report contains two reps labeled independently by two
-fictional raters. `insufficient_depth` agrees on both binary rep units (kappa 1.0),
-while `knee_inward` disagrees on both (kappa -1.0). Those numbers test the tool and
-must never be reported as pilot results.
+fictional raters using the squat-only v2 contract. `insufficient_depth` agrees on
+both observable units (kappa 1.0). The knee-timing example disagrees on one of two
+units (kappa 0.0). One torso-lean judgment is uncertain and is correctly excluded
+instead of becoming a negative. These numbers test the tool and must never be
+reported as pilot results.
 
-Protocols: Phase 1 version 1.0.0. Schema: version 1. Split seed:
+Protocol: squat version 1.0.0. Annotation schema: version 2. Split seed:
 `phase3-example-v1`. All four invented participant IDs are assigned to distinct
 train, validation, frozen-test, and difficult-test groups. `p004` is the
 difficult-test example because its trial declares deliberate occlusion and

@@ -1,5 +1,14 @@
 {
   "$defs": {
+    "AnnotationState": {
+      "enum": [
+        "annotated",
+        "uncertain",
+        "unobservable"
+      ],
+      "title": "AnnotationState",
+      "type": "string"
+    },
     "FailureCase": {
       "enum": [
         "occlusion",
@@ -18,6 +27,17 @@
     "FormErrorAnnotation": {
       "additionalProperties": false,
       "properties": {
+        "abstention_reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TaskAbstentionReason"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "confidence": {
           "maximum": 1,
           "minimum": 0,
@@ -30,23 +50,23 @@
           "type": "string"
         },
         "observable_evidence": {
-          "maxLength": 500,
-          "minLength": 1,
-          "title": "Observable Evidence",
-          "type": "string"
-        },
-        "rep_index": {
           "anyOf": [
             {
-              "minimum": 1,
-              "type": "integer"
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "title": "Rep Index"
+          "title": "Observable Evidence"
+        },
+        "rep_index": {
+          "minimum": 1,
+          "title": "Rep Index",
+          "type": "integer"
         },
         "side": {
           "enum": [
@@ -60,18 +80,39 @@
           "type": "string"
         },
         "span": {
-          "$ref": "#/$defs/TimeSpan"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimeSpan"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "state": {
+          "$ref": "#/$defs/FormErrorState"
         }
       },
       "required": [
         "label",
-        "span",
+        "state",
+        "rep_index",
         "side",
-        "confidence",
-        "observable_evidence"
+        "confidence"
       ],
       "title": "FormErrorAnnotation",
       "type": "object"
+    },
+    "FormErrorState": {
+      "enum": [
+        "present",
+        "absent",
+        "uncertain",
+        "unobservable"
+      ],
+      "title": "FormErrorState",
+      "type": "string"
     },
     "OcclusionAnnotation": {
       "additionalProperties": false,
@@ -194,6 +235,79 @@
       "title": "RepBoundary",
       "type": "object"
     },
+    "SquatLearningTask": {
+      "enum": [
+        "trial_validity",
+        "phase_classification",
+        "rep_boundary_detection",
+        "form_error"
+      ],
+      "title": "SquatLearningTask",
+      "type": "string"
+    },
+    "TaskAbstentionReason": {
+      "enum": [
+        "ambiguous_boundary",
+        "ambiguous_phase",
+        "annotator_disagreement",
+        "insufficient_evidence",
+        "landmark_identity_uncertain",
+        "occlusion",
+        "outside_protocol",
+        "unsupported_view"
+      ],
+      "title": "TaskAbstentionReason",
+      "type": "string"
+    },
+    "TaskAnnotationStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "abstention_reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TaskAbstentionReason"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "state": {
+          "$ref": "#/$defs/AnnotationState"
+        },
+        "task": {
+          "$ref": "#/$defs/SquatLearningTask"
+        }
+      },
+      "required": [
+        "task",
+        "state",
+        "confidence"
+      ],
+      "title": "TaskAnnotationStatus",
+      "type": "object"
+    },
     "TimeSpan": {
       "additionalProperties": false,
       "properties": {
@@ -218,8 +332,8 @@
     "TrialValidity": {
       "enum": [
         "valid",
-        "abstain",
-        "excluded"
+        "invalid",
+        "uncertain"
       ],
       "title": "TrialValidity",
       "type": "string"
@@ -259,6 +373,12 @@
     "created_at": {
       "format": "date-time",
       "title": "Created At",
+      "type": "string"
+    },
+    "exercise_id": {
+      "const": "squat",
+      "default": "squat",
+      "title": "Exercise Id",
       "type": "string"
     },
     "form_errors": {
@@ -307,10 +427,19 @@
       "type": "array"
     },
     "schema_version": {
-      "const": 1,
-      "default": 1,
+      "const": 2,
+      "default": 2,
       "title": "Schema Version",
       "type": "integer"
+    },
+    "task_statuses": {
+      "items": {
+        "$ref": "#/$defs/TaskAnnotationStatus"
+      },
+      "maxItems": 4,
+      "minItems": 4,
+      "title": "Task Statuses",
+      "type": "array"
     },
     "trial_id": {
       "pattern": "^[a-z][a-z0-9_-]{2,63}$",
@@ -337,7 +466,8 @@
     "annotation_tool_version",
     "created_at",
     "annotator_confidence",
-    "trial_validity"
+    "trial_validity",
+    "task_statuses"
   ],
   "title": "TrialAnnotation",
   "type": "object"

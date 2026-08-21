@@ -2,10 +2,9 @@
   "$defs": {
     "LearningTask": {
       "enum": [
-        "exercise_recognition",
+        "trial_validity",
         "phase_classification",
         "rep_boundary_detection",
-        "invalid_trial_detection",
         "form_error"
       ],
       "title": "LearningTask",
@@ -71,8 +70,8 @@
       "$ref": "#/$defs/ModelFamily"
     },
     "feature_schema_version": {
-      "const": 1,
-      "default": 1,
+      "default": 2,
+      "minimum": 1,
       "title": "Feature Schema Version",
       "type": "integer"
     },

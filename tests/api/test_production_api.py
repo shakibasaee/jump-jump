@@ -86,9 +86,7 @@ def test_http_auth_role_and_session_ownership() -> None:
         client.get("/internal/dashboard", headers=bearer(ATHLETE_TOKEN)).status_code
         == 403
     )
-    dashboard = client.get(
-        "/internal/dashboard", headers=bearer(OPERATOR_TOKEN)
-    )
+    dashboard = client.get("/internal/dashboard", headers=bearer(OPERATOR_TOKEN))
     assert dashboard.status_code == 200
     assert dashboard.json()["storage_backend"] == "memory"
 
@@ -105,8 +103,6 @@ def test_authenticated_websocket_stream_and_prometheus() -> None:
         websocket.send_json(squat_payload(0, 170))
         assert websocket.receive_json()["frame_timestamp_ms"] == 0
 
-    metrics = client.get(
-        "/internal/metrics/prometheus", headers=bearer(OPERATOR_TOKEN)
-    )
+    metrics = client.get("/internal/metrics/prometheus", headers=bearer(OPERATOR_TOKEN))
     assert metrics.status_code == 200
     assert "fitness_coach_frames_total 1" in metrics.text

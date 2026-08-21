@@ -9,6 +9,8 @@ from typing import Generic, TypeVar
 import numpy as np
 import numpy.typing as npt
 
+from fitness_coach.ml.schema import PredictionProvenance
+
 T = TypeVar("T")
 
 
@@ -34,6 +36,7 @@ class SelectivePrediction:
     predicted_index: int | None
     confidence: float
     abstention_reason: str | None
+    provenance: PredictionProvenance
 
     @property
     def abstained(self) -> bool:
@@ -45,6 +48,7 @@ def select_prediction(
     *,
     input_coverage: float,
     policy: AbstentionPolicy,
+    provenance: PredictionProvenance,
 ) -> SelectivePrediction:
     if probabilities.ndim != 1 or probabilities.size < 2:
         raise ValueError("probabilities must contain at least two classes")
@@ -67,6 +71,7 @@ def select_prediction(
         predicted_index=None if reason else int(np.argmax(probabilities)),
         confidence=confidence,
         abstention_reason=reason,
+        provenance=provenance,
     )
 
 
@@ -76,6 +81,7 @@ class RoutedResult(Generic[T]):
     source: str
     learned_confidence: float | None = None
     abstention_reason: str | None = None
+    provenance: PredictionProvenance | None = None
 
 
 def route_with_heuristic_fallback(
@@ -83,23 +89,39 @@ def route_with_heuristic_fallback(
     learned_values: tuple[T, ...],
     heuristic: Callable[[], T | None],
     *,
+    heuristic_provenance: PredictionProvenance,
     mandatory_abstention_reason: str | None = None,
 ) -> RoutedResult[T]:
     """Use learned output only when accepted; preserve camera/setup abstention."""
 
     if mandatory_abstention_reason is not None:
         return RoutedResult(
-            None, "abstained", learned.confidence, mandatory_abstention_reason
+            None,
+            "abstained",
+            learned.confidence,
+            mandatory_abstention_reason,
+            learned.provenance,
         )
     if learned.predicted_index is not None:
         return RoutedResult(
-            learned_values[learned.predicted_index], "learned", learned.confidence
+            learned_values[learned.predicted_index],
+            "learned",
+            learned.confidence,
+            provenance=learned.provenance,
         )
     fallback = heuristic()
     if fallback is None:
         return RoutedResult(
-            None, "abstained", learned.confidence, learned.abstention_reason
+            None,
+            "abstained",
+            learned.confidence,
+            learned.abstention_reason,
+            learned.provenance,
         )
     return RoutedResult(
-        fallback, "heuristic_fallback", learned.confidence, learned.abstention_reason
+        fallback,
+        "heuristic_fallback",
+        learned.confidence,
+        learned.abstention_reason,
+        heuristic_provenance,
     )

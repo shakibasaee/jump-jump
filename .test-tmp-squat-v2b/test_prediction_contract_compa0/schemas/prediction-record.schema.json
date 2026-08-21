@@ -1,0 +1,148 @@
+{
+  "$defs": {
+    "DatasetSplit": {
+      "enum": [
+        "train",
+        "validation",
+        "frozen_test",
+        "difficult_test"
+      ],
+      "title": "DatasetSplit",
+      "type": "string"
+    },
+    "LearningTask": {
+      "enum": [
+        "trial_validity",
+        "phase_classification",
+        "rep_boundary_detection",
+        "form_error"
+      ],
+      "title": "LearningTask",
+      "type": "string"
+    },
+    "PredictionProvenance": {
+      "additionalProperties": false,
+      "description": "Required model, feature, protocol, and dataset identity for one output.",
+      "properties": {
+        "dataset_version": {
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "title": "Dataset Version",
+          "type": "string"
+        },
+        "feature_schema_version": {
+          "minimum": 1,
+          "title": "Feature Schema Version",
+          "type": "integer"
+        },
+        "model_id": {
+          "pattern": "^[a-z][a-z0-9_-]{2,63}$",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "minLength": 1,
+          "title": "Model Version",
+          "type": "string"
+        },
+        "protocol_version": {
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "title": "Protocol Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model_id",
+        "model_version",
+        "feature_schema_version",
+        "protocol_version",
+        "dataset_version"
+      ],
+      "title": "PredictionProvenance",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "abstained": {
+      "title": "Abstained",
+      "type": "boolean"
+    },
+    "abstention_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Abstention Reason"
+    },
+    "confidence": {
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "predicted_label": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Predicted Label"
+    },
+    "probabilities": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Probabilities",
+      "type": "object"
+    },
+    "provenance": {
+      "$ref": "#/$defs/PredictionProvenance"
+    },
+    "source": {
+      "enum": [
+        "learned",
+        "heuristic",
+        "heuristic_fallback"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "split": {
+      "$ref": "#/$defs/DatasetSplit"
+    },
+    "task": {
+      "$ref": "#/$defs/LearningTask"
+    },
+    "trial_id": {
+      "pattern": "^[a-z][a-z0-9_-]{2,63}$",
+      "title": "Trial Id",
+      "type": "string"
+    },
+    "true_label": {
+      "title": "True Label",
+      "type": "string"
+    }
+  },
+  "required": [
+    "trial_id",
+    "split",
+    "task",
+    "true_label",
+    "probabilities",
+    "confidence",
+    "abstained",
+    "source",
+    "provenance"
+  ],
+  "title": "PredictionRecord",
+  "type": "object"
+}

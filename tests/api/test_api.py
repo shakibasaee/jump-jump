@@ -28,8 +28,9 @@ def test_health_catalog_and_openapi(client: TestClient) -> None:
         "version": __version__,
     }
     assert ready.status_code == 200
-    assert ready.json()["exercises_registered"] == 2
+    assert ready.json()["exercises_registered"] == 3
     assert [item["exercise_id"] for item in catalog.json()] == [
+        "push_up",
         "squat",
         "vertical_jump",
     ]

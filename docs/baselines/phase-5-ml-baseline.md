@@ -2,7 +2,12 @@
 
 Status: **DRAFT — NOT TRAINED OR PUBLISHABLE**
 
-As of 2026-08-01, this repository contains the feature builder, subject-disjoint
+The active baseline is squat-only feature schema v2. It contains four independently
+masked targets: trial validity, phase classification, rep boundaries, and three
+observable form errors. Exercise recognition and the prior cross-exercise target
+mix are retired from the first model.
+
+As of 2026-08-14, this repository contains the feature builder, subject-disjoint
 window contract, gradient-boosted and neural baseline implementations, calibration,
 abstention, learned-versus-heuristic comparison contracts, and model catalog.
 
@@ -19,4 +24,3 @@ Publication requires:
 - learned and heuristic predictions on identical examples;
 - calibration, coverage, abstention, per-stratum quality, latency, and memory results;
 - independent rerun of the report generator from immutable artifacts.
-

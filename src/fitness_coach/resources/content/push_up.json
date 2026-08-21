@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "exercise_id": "push_up",
+  "title": "Push-up",
+  "short_description": "Elbow depth, trunk alignment, and controlled lockout.",
+  "category": "Strength",
+  "display_order": 3,
+  "energy_met": 3.8,
+  "setup_summary": "Use a side or validated oblique view with the entire body and the floor visible.",
+  "cues": ["Keep a long line from shoulders through hips to ankles.", "Lower with both elbows under control.", "Return to a clear locked-out position."],
+  "camera": {
+    "protocol_version": 1,
+    "supported_views": ["side", "three_quarter"],
+    "preferred_view": "side",
+    "camera_height_instruction": "Place the camera approximately at shoulder-to-hip height.",
+    "distance_instruction": "Step back until head, hands, hips, ankles, and floor area stay in frame.",
+    "framing_instruction": "Keep the full body in profile or a clearly readable oblique view; avoid front-only views.",
+    "floor_visible": true,
+    "full_body_required": true
+  },
+  "demonstrations": [
+    {
+      "asset_id": "push_up_reference_v1",
+      "media_url": "/assets/media/push_up_reference_v1.webm",
+      "poster_url": "/assets/media/push_up_reference_poster.svg",
+      "media_type": "video/webm",
+      "duration_ms": 4000,
+      "checksum_sha256": "ddbc43a07b08b1813f1ed7b7091164f0e30ec7f3e2ac7c6ebff577dc510e11c4",
+      "license_name": "Jump Jump owned generated movement diagram",
+      "ownership": "owned",
+      "viewpoint": "side",
+      "protocol_version": 1,
+      "accessibility_label": "Looping side-view push-up movement diagram",
+      "transcript": "Start supported on hands and toes, lower under control while keeping the trunk aligned, then press back to a clear lockout.",
+      "reference_motion_id": "push_up_reference_v1"
+    }
+  ]
+}

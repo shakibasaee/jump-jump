@@ -1,0 +1,30 @@
+schema_version = 1
+exercise_id = "push_up"
+display_name = "Push-up"
+version = 1
+required_landmarks = ["left_shoulder", "right_shoulder", "left_elbow", "right_elbow", "left_wrist", "right_wrist", "left_hip", "right_hip", "left_ankle", "right_ankle"]
+initial_phase = "ready"
+tags = ["strength", "upper_body", "horizontal"]
+parameters = { minimum_visibility = 0.65, minimum_presence = 0.65, lost_after_ms = 500, locked_out_elbow_angle = 155.0, descending_elbow_angle = 145.0, bottom_elbow_angle = 95.0, ascending_delta = 8.0, minimum_rep_duration_ms = 600, minimum_depth_rom = 45.0, max_trunk_deviation = 20.0, max_elbow_asymmetry = 25.0 }
+
+[[phases]]
+phase_id = "ready"
+[[phases]]
+phase_id = "descending"
+[[phases]]
+phase_id = "bottom"
+[[phases]]
+phase_id = "ascending"
+[[phases]]
+phase_id = "locked_out"
+
+[[metrics]]
+name = "mean_elbow_angle"
+calculator = "bilateral_joint_angle_mean"
+parameters = { joint = "elbow" }
+[[metrics]]
+name = "trunk_deviation"
+calculator = "trunk_line_deviation"
+[[metrics]]
+name = "elbow_asymmetry"
+calculator = "bilateral_angle_difference"

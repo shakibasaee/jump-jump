@@ -56,9 +56,7 @@ class ModelExportBackend(Protocol):
     def export(self, request: ExportRequest) -> None: ...
 
 
-def export_model(
-    request: ExportRequest, backend: ModelExportBackend
-) -> ExportArtifact:
+def export_model(request: ExportRequest, backend: ModelExportBackend) -> ExportArtifact:
     """Run a framework adapter and verify the resulting immutable artifact."""
 
     plan = build_export_plan(request.target)
@@ -166,9 +164,7 @@ def compare_quantization(
         metric_delta=delta,
         baseline_latency_ms=baseline_latency_ms,
         candidate_latency_ms=candidate_latency_ms,
-        latency_reduction_fraction=(
-            baseline_latency_ms - candidate_latency_ms
-        )
+        latency_reduction_fraction=(baseline_latency_ms - candidate_latency_ms)
         / baseline_latency_ms,
         baseline_size_bytes=baseline_size_bytes,
         candidate_size_bytes=candidate_size_bytes,

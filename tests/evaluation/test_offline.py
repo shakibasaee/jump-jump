@@ -19,6 +19,13 @@ def record() -> dict[str, object]:
             "form_errors": [{"label": "depth", "timestamp_ms": 50}],
         },
         "prediction": {
+            "provenance": {
+                "model_id": "squat_heuristic",
+                "model_version": "1",
+                "feature_schema_version": 1,
+                "protocol_version": "1.0.0",
+                "dataset_version": "1.0.0",
+            },
             "rep_timestamps_ms": [1010],
             "phases": [{"label": "down", "start_ms": 10, "end_ms": 110}],
             "joint_angles": [{"label": "left_knee", "timestamp_ms": 60, "degrees": 94}],
@@ -60,3 +67,13 @@ def test_manifest_validation_and_cli_output(tmp_path: Path) -> None:
     manifest.write_text(json.dumps({"schema_version": 2}), encoding="utf-8")
     with pytest.raises(ValueError, match="schema_version"):
         load_manifest(manifest)
+
+
+def test_evaluation_rejects_prediction_without_complete_provenance() -> None:
+    incomplete = record()
+    prediction = incomplete["prediction"]
+    assert isinstance(prediction, dict)
+    del prediction["provenance"]
+
+    with pytest.raises(ValueError, match="PredictionProvenance"):
+        evaluate_records([incomplete])

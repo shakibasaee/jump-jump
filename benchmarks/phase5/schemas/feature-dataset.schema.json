@@ -39,6 +39,12 @@
       "title": "Dataset Manifest Path",
       "type": "string"
     },
+    "exercise_id": {
+      "const": "squat",
+      "default": "squat",
+      "title": "Exercise Id",
+      "type": "string"
+    },
     "pose_backend_id": {
       "pattern": "^[a-z][a-z0-9_-]{2,63}$",
       "title": "Pose Backend Id",
@@ -50,8 +56,8 @@
       "type": "boolean"
     },
     "schema_version": {
-      "const": 1,
-      "default": 1,
+      "const": 2,
+      "default": 2,
       "title": "Schema Version",
       "type": "integer"
     },

@@ -14,6 +14,7 @@ from fitness_coach.exercises import (
     load_entrypoint_plugins,
     load_exercise_directory,
 )
+from fitness_coach.exercises.push_up.plugin import register_push_up
 from fitness_coach.exercises.squat.plugin import register_squat
 from fitness_coach.exercises.vertical_jump.plugin import register_vertical_jump
 from fitness_coach.production.access import (
@@ -42,6 +43,7 @@ from fitness_coach.sessions import (
 
 ExerciseRegistrar = Callable[[ExerciseRegistry, ExerciseSpec], None]
 BUILTIN_REGISTRARS: Mapping[str, ExerciseRegistrar] = {
+    "push_up": register_push_up,
     "squat": register_squat,
     "vertical_jump": register_vertical_jump,
 }
@@ -138,9 +140,7 @@ def build_application(
         access_store: SessionAccessStore = SQLiteSessionAccessStore(
             resolved_settings.control_database_path
         )
-        model_registry = SQLiteModelRegistry(
-            resolved_settings.control_database_path
-        )
+        model_registry = SQLiteModelRegistry(resolved_settings.control_database_path)
     else:
         pose_store = NullPoseSampleStore()
         lease_store = NullSessionLeaseStore()

@@ -19,8 +19,9 @@ def test_composition_builds_complete_builtin_catalog() -> None:
         load_plugins=False,
     )
 
-    assert tuple(container.registry) == ("squat", "vertical_jump")
+    assert tuple(container.registry) == ("push_up", "squat", "vertical_jump")
     assert [item.exercise_id for item in container.service.catalog()] == [
+        "push_up",
         "squat",
         "vertical_jump",
     ]

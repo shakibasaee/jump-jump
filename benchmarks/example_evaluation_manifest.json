@@ -20,6 +20,13 @@
         ]
       },
       "prediction": {
+        "provenance": {
+          "model_id": "squat_heuristic",
+          "model_version": "1",
+          "feature_schema_version": 1,
+          "protocol_version": "1.0.0",
+          "dataset_version": "1.0.0"
+        },
         "rep_timestamps_ms": [1833],
         "phases": [
           {"label": "standing", "start_ms": 0, "end_ms": 533},

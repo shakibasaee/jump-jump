@@ -43,7 +43,7 @@ jobs:
       - name: Test
         run: uv run pytest
       - name: Frontend test
-        run: node --test tests/frontend/framing.test.mjs
+        run: npm test
 
   package:
     name: Build and smoke-test wheel
@@ -60,4 +60,4 @@ jobs:
       - run: uv venv .wheel-venv
       - run: uv pip install --python .wheel-venv/bin/python dist/*.whl
       - name: Verify packaged exercise resources and composition
-        run: .wheel-venv/bin/python -c "from fitness_coach.application import build_application; assert len(build_application(load_plugins=False).service.catalog()) == 2"
+        run: .wheel-venv/bin/python -c "from fitness_coach.application import build_application; app = build_application(load_plugins=False); assert len(app.service.catalog()) == 3; assert len(app.content.all()) == 3"

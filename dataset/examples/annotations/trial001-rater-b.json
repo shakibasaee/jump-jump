@@ -1,13 +1,20 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "annotation_id": "trial001_rater_b",
   "trial_id": "trial001",
+  "exercise_id": "squat",
   "annotator_id": "rater_b",
   "annotation_tool": "CVAT",
   "annotation_tool_version": "2.x",
   "created_at": "2026-08-01T12:30:00Z",
   "annotator_confidence": 0.8,
   "trial_validity": "valid",
+  "task_statuses": [
+    {"task": "trial_validity", "state": "annotated", "confidence": 0.9},
+    {"task": "phase_classification", "state": "annotated", "confidence": 0.85},
+    {"task": "rep_boundary_detection", "state": "annotated", "confidence": 0.9},
+    {"task": "form_error", "state": "annotated", "confidence": 0.8}
+  ],
   "reps": [
     {"rep_index": 1, "span": {"start_ms": 533, "end_ms": 2233}, "completed": true, "confidence": 0.9},
     {"rep_index": 2, "span": {"start_ms": 2533, "end_ms": 4267}, "completed": true, "confidence": 0.85}
@@ -15,11 +22,18 @@
   "phases": [
     {"phase_id": "eccentric", "span": {"start_ms": 533, "end_ms": 1233}, "rep_index": 1, "confidence": 0.85},
     {"phase_id": "bottom", "span": {"start_ms": 1233, "end_ms": 1433}, "rep_index": 1, "confidence": 0.8},
-    {"phase_id": "concentric", "span": {"start_ms": 1433, "end_ms": 2233}, "rep_index": 1, "confidence": 0.85}
+    {"phase_id": "concentric", "span": {"start_ms": 1433, "end_ms": 2233}, "rep_index": 1, "confidence": 0.85},
+    {"phase_id": "eccentric", "span": {"start_ms": 2533, "end_ms": 3267}, "rep_index": 2, "confidence": 0.8},
+    {"phase_id": "bottom", "span": {"start_ms": 3267, "end_ms": 3467}, "rep_index": 2, "confidence": 0.75},
+    {"phase_id": "concentric", "span": {"start_ms": 3467, "end_ms": 4267}, "rep_index": 2, "confidence": 0.8}
   ],
   "form_errors": [
-    {"label": "insufficient_depth", "span": {"start_ms": 1100, "end_ms": 1500}, "rep_index": 1, "side": "not_applicable", "confidence": 0.8, "observable_evidence": "Hip midpoint remained visibly above the knee line."},
-    {"label": "knee_inward", "span": {"start_ms": 2900, "end_ms": 3500}, "rep_index": 2, "side": "right", "confidence": 0.7, "observable_evidence": "Right knee moved inward relative to the right foot."}
+    {"label": "insufficient_depth", "state": "present", "span": {"start_ms": 1100, "end_ms": 1500}, "rep_index": 1, "side": "not_applicable", "confidence": 0.8, "observable_evidence": "Hip centre remained more than 0.05 torso lengths above the knee centre at maximum depth."},
+    {"label": "excessive_torso_lean", "state": "uncertain", "span": {"start_ms": 1150, "end_ms": 1450}, "rep_index": 1, "side": "not_applicable", "confidence": 0.5, "observable_evidence": "Trunk angle was close to the 45 degree threshold.", "abstention_reason": "insufficient_evidence"},
+    {"label": "left_right_knee_timing_difference", "state": "absent", "rep_index": 1, "side": "bilateral", "confidence": 0.75, "observable_evidence": "Both knees changed direction within 100 ms of one another."},
+    {"label": "insufficient_depth", "state": "absent", "rep_index": 2, "side": "not_applicable", "confidence": 0.8, "observable_evidence": "Hip centre reached the knee-centre line at maximum depth."},
+    {"label": "excessive_torso_lean", "state": "present", "span": {"start_ms": 3000, "end_ms": 3420}, "rep_index": 2, "side": "not_applicable", "confidence": 0.75, "observable_evidence": "Trunk axis exceeded 45 degrees from vertical for more than 150 ms."},
+    {"label": "left_right_knee_timing_difference", "state": "absent", "rep_index": 2, "side": "bilateral", "confidence": 0.7, "observable_evidence": "Both knees changed direction within 167 ms of one another."}
   ],
   "occlusions": []
 }

@@ -27,11 +27,8 @@ EXERCISE_FORM_ERRORS: dict[str, frozenset[str]] = {
     "squat": frozenset(
         {
             "insufficient_depth",
-            "knee_asymmetry",
-            "forward_torso_lean",
-            "heel_lift",
-            "knee_inward",
-            "incomplete_return",
+            "excessive_torso_lean",
+            "left_right_knee_timing_difference",
         }
     ),
     "push_up": frozenset(
@@ -56,6 +53,17 @@ EXERCISE_FORM_ERRORS: dict[str, frozenset[str]] = {
         }
     ),
 }
+SQUAT_FORM_ERROR_VIEWS: dict[str, frozenset[str]] = {
+    "insufficient_depth": frozenset(
+        {"side_left", "side_right", "front_oblique", "rear_oblique"}
+    ),
+    "excessive_torso_lean": frozenset(
+        {"side_left", "side_right", "front_oblique", "rear_oblique"}
+    ),
+    "left_right_knee_timing_difference": frozenset(
+        {"front", "rear", "front_oblique", "rear_oblique"}
+    ),
+}
 
 
 class DatasetModel(BaseModel):
@@ -76,8 +84,39 @@ class CameraView(StrEnum):
 
 class TrialValidity(StrEnum):
     VALID = "valid"
-    ABSTAIN = "abstain"
-    EXCLUDED = "excluded"
+    INVALID = "invalid"
+    UNCERTAIN = "uncertain"
+
+
+class SquatLearningTask(StrEnum):
+    TRIAL_VALIDITY = "trial_validity"
+    PHASE_CLASSIFICATION = "phase_classification"
+    REP_BOUNDARY_DETECTION = "rep_boundary_detection"
+    FORM_ERROR = "form_error"
+
+
+class AnnotationState(StrEnum):
+    ANNOTATED = "annotated"
+    UNCERTAIN = "uncertain"
+    UNOBSERVABLE = "unobservable"
+
+
+class FormErrorState(StrEnum):
+    PRESENT = "present"
+    ABSENT = "absent"
+    UNCERTAIN = "uncertain"
+    UNOBSERVABLE = "unobservable"
+
+
+class TaskAbstentionReason(StrEnum):
+    AMBIGUOUS_BOUNDARY = "ambiguous_boundary"
+    AMBIGUOUS_PHASE = "ambiguous_phase"
+    ANNOTATOR_DISAGREEMENT = "annotator_disagreement"
+    INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+    LANDMARK_IDENTITY_UNCERTAIN = "landmark_identity_uncertain"
+    OCCLUSION = "occlusion"
+    OUTSIDE_PROTOCOL = "outside_protocol"
+    UNSUPPORTED_VIEW = "unsupported_view"
 
 
 class FailureCase(StrEnum):
@@ -195,13 +234,60 @@ class PhaseAnnotation(DatasetModel):
     confidence: float = Field(ge=0, le=1)
 
 
+class TaskAnnotationStatus(DatasetModel):
+    task: SquatLearningTask
+    state: AnnotationState
+    confidence: float = Field(ge=0, le=1)
+    abstention_reason: TaskAbstentionReason | None = None
+    detail: str | None = Field(default=None, min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def validate_abstention(self) -> Self:
+        if self.state is AnnotationState.ANNOTATED and self.abstention_reason:
+            raise ValueError("annotated tasks cannot have an abstention reason")
+        if self.state is not AnnotationState.ANNOTATED and not self.abstention_reason:
+            raise ValueError(
+                "uncertain or unobservable tasks need an abstention reason"
+            )
+        return self
+
+
 class FormErrorAnnotation(DatasetModel):
     label: str = Field(pattern=IDENTIFIER_PATTERN)
-    span: TimeSpan
-    rep_index: int | None = Field(default=None, ge=1)
+    state: FormErrorState
+    span: TimeSpan | None = None
+    rep_index: int = Field(ge=1)
     side: Literal["left", "right", "bilateral", "center", "not_applicable"]
     confidence: float = Field(ge=0, le=1)
-    observable_evidence: str = Field(min_length=1, max_length=500)
+    observable_evidence: str | None = Field(default=None, min_length=1, max_length=500)
+    abstention_reason: TaskAbstentionReason | None = None
+
+    @model_validator(mode="after")
+    def validate_state(self) -> Self:
+        observable = self.state in (FormErrorState.PRESENT, FormErrorState.ABSENT)
+        if observable and not self.observable_evidence:
+            raise ValueError("present or absent form labels need observable evidence")
+        if observable and self.abstention_reason:
+            raise ValueError("present or absent form labels cannot abstain")
+        if not observable and not self.abstention_reason:
+            raise ValueError(
+                "uncertain or unobservable form labels need an abstention reason"
+            )
+        if self.state is FormErrorState.PRESENT and self.span is None:
+            raise ValueError("present form labels need an evidence span")
+        if (
+            self.state in (FormErrorState.ABSENT, FormErrorState.UNOBSERVABLE)
+            and self.span
+        ):
+            raise ValueError("absent or unobservable form labels cannot have a span")
+        expected_side = (
+            "bilateral"
+            if self.label == "left_right_knee_timing_difference"
+            else "not_applicable"
+        )
+        if self.side != expected_side:
+            raise ValueError(f"{self.label} form labels require side={expected_side}")
+        return self
 
 
 class OcclusionAnnotation(DatasetModel):
@@ -220,9 +306,10 @@ class OcclusionAnnotation(DatasetModel):
 
 
 class TrialAnnotation(DatasetModel):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[2] = 2
     annotation_id: str = Field(pattern=IDENTIFIER_PATTERN)
     trial_id: str = Field(pattern=IDENTIFIER_PATTERN)
+    exercise_id: Literal["squat"] = "squat"
     annotator_id: str = Field(pattern=IDENTIFIER_PATTERN)
     annotation_tool: str
     annotation_tool_version: str
@@ -230,6 +317,7 @@ class TrialAnnotation(DatasetModel):
     annotator_confidence: float = Field(ge=0, le=1)
     trial_validity: TrialValidity
     validity_reasons: tuple[FailureCase, ...] = ()
+    task_statuses: tuple[TaskAnnotationStatus, ...] = Field(min_length=4, max_length=4)
     reps: tuple[RepBoundary, ...] = ()
     phases: tuple[PhaseAnnotation, ...] = ()
     form_errors: tuple[FormErrorAnnotation, ...] = ()
@@ -239,18 +327,63 @@ class TrialAnnotation(DatasetModel):
 
     @model_validator(mode="after")
     def validate_annotation(self) -> Self:
+        statuses = {item.task: item for item in self.task_statuses}
+        if len(statuses) != len(self.task_statuses) or set(statuses) != set(
+            SquatLearningTask
+        ):
+            raise ValueError("task statuses must contain each squat learning task once")
         rep_indexes = [rep.rep_index for rep in self.reps]
         if len(rep_indexes) != len(set(rep_indexes)):
             raise ValueError("rep indexes must be unique")
+        validity_status = statuses[SquatLearningTask.TRIAL_VALIDITY]
         if self.trial_validity is TrialValidity.VALID and self.validity_reasons:
             raise ValueError("valid trials cannot have validity reasons")
         if self.trial_validity is not TrialValidity.VALID and not self.validity_reasons:
-            raise ValueError("abstained or excluded trials need validity reasons")
+            raise ValueError("invalid or uncertain trials need validity reasons")
+        if self.trial_validity is TrialValidity.UNCERTAIN:
+            if validity_status.state is AnnotationState.ANNOTATED:
+                raise ValueError("uncertain validity cannot be marked annotated")
+        elif validity_status.state is not AnnotationState.ANNOTATED:
+            raise ValueError("valid or invalid trials need annotated validity")
         if self.trial_validity is not TrialValidity.VALID and (
             self.reps or self.phases or self.form_errors
         ):
             raise ValueError(
-                "abstained or excluded trials cannot contain movement labels"
+                "invalid or uncertain trials cannot contain movement labels"
+            )
+        movement_tasks = (
+            SquatLearningTask.PHASE_CLASSIFICATION,
+            SquatLearningTask.REP_BOUNDARY_DETECTION,
+            SquatLearningTask.FORM_ERROR,
+        )
+        if self.trial_validity is not TrialValidity.VALID and any(
+            statuses[task].state is AnnotationState.ANNOTATED for task in movement_tasks
+        ):
+            raise ValueError(
+                "invalid or uncertain trials must abstain on movement tasks"
+            )
+        boundary_annotated = (
+            statuses[SquatLearningTask.REP_BOUNDARY_DETECTION].state
+            is AnnotationState.ANNOTATED
+        )
+        phase_annotated = (
+            statuses[SquatLearningTask.PHASE_CLASSIFICATION].state
+            is AnnotationState.ANNOTATED
+        )
+        form_annotated = (
+            statuses[SquatLearningTask.FORM_ERROR].state is AnnotationState.ANNOTATED
+        )
+        if boundary_annotated != bool(self.reps):
+            raise ValueError("annotated rep-boundary tasks need reps and vice versa")
+        if phase_annotated != bool(self.phases):
+            raise ValueError("annotated phase tasks need phase spans and vice versa")
+        if form_annotated != bool(self.form_errors):
+            raise ValueError(
+                "annotated form-error tasks need assessments and vice versa"
+            )
+        if (phase_annotated or form_annotated) and not boundary_annotated:
+            raise ValueError(
+                "phase and form-error tasks require annotated rep boundaries"
             )
         known_reps = set(rep_indexes)
         rep_scoped: tuple[PhaseAnnotation | FormErrorAnnotation, ...] = (
@@ -273,12 +406,23 @@ class TrialAnnotation(DatasetModel):
             if item.rep_index is None:
                 continue
             rep_span = reps_by_index[item.rep_index]
-            if (
+            if item.span is not None and (
                 item.span.start_ms < rep_span.start_ms
                 or item.span.end_ms > rep_span.end_ms
             ):
                 raise ValueError(
                     "rep-scoped labels must remain inside their rep boundary"
+                )
+        if form_annotated:
+            expected = {
+                (rep_index, label)
+                for rep_index in rep_indexes
+                for label in EXERCISE_FORM_ERRORS["squat"]
+            }
+            actual = {(item.rep_index, item.label) for item in self.form_errors}
+            if len(actual) != len(self.form_errors) or actual != expected:
+                raise ValueError(
+                    "form-error assessments must cover every active label for every rep"
                 )
         return self
 

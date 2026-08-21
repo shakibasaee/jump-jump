@@ -19,10 +19,30 @@ class NeuralArchitecture(StrEnum):
 @dataclass(frozen=True, slots=True)
 class MultiTaskDimensions:
     feature_count: int
-    exercise_classes: int = 3
-    phase_classes: int = 15
+    phase_classes: int = 4
     form_error_classes: int = 3
     hidden_size: int = 128
+
+
+class CausalConv1d(nn.Module):
+    """Left-pad a temporal convolution so it never observes future frames."""
+
+    def __init__(
+        self, in_channels: int, out_channels: int, kernel_size: int, dilation: int
+    ) -> None:
+        super().__init__()
+        self.left_padding = dilation * (kernel_size - 1)
+        self.convolution = nn.Conv1d(
+            in_channels,
+            out_channels,
+            kernel_size,
+            padding=0,
+            dilation=dilation,
+        )
+
+    def forward(self, inputs: Tensor) -> Tensor:
+        padded = nn.functional.pad(inputs, (self.left_padding, 0))
+        return self.convolution(padded)
 
 
 class TemporalMultiTaskModel(nn.Module):
@@ -37,9 +57,9 @@ class TemporalMultiTaskModel(nn.Module):
         hidden = dimensions.hidden_size
         if architecture is NeuralArchitecture.TCN:
             self.encoder: nn.Module = nn.Sequential(
-                nn.Conv1d(dimensions.feature_count, hidden, 5, padding=4, dilation=1),
+                CausalConv1d(dimensions.feature_count, hidden, 5, dilation=1),
                 nn.ReLU(),
-                nn.Conv1d(hidden, hidden, 5, padding=8, dilation=2),
+                CausalConv1d(hidden, hidden, 5, dilation=2),
                 nn.ReLU(),
             )
         elif architecture in (NeuralArchitecture.GRU, NeuralArchitecture.LSTM):
@@ -59,8 +79,7 @@ class TemporalMultiTaskModel(nn.Module):
             self.encoder = nn.TransformerEncoder(layer, num_layers=3)
         self.phase_head = nn.Linear(hidden, dimensions.phase_classes)
         self.boundary_head = nn.Linear(hidden, 2)
-        self.exercise_head = nn.Linear(hidden, dimensions.exercise_classes)
-        self.invalid_head = nn.Linear(hidden, 2)
+        self.trial_validity_head = nn.Linear(hidden, 2)
         self.form_head = nn.Linear(hidden, dimensions.form_error_classes)
 
     def forward(self, features: Tensor, frame_mask: Tensor) -> dict[str, Tensor]:
@@ -68,10 +87,9 @@ class TemporalMultiTaskModel(nn.Module):
         weights = frame_mask.unsqueeze(-1).to(encoded.dtype)
         pooled = (encoded * weights).sum(dim=1) / weights.sum(dim=1).clamp_min(1)
         return {
-            "exercise": self.exercise_head(pooled),
+            "trial_validity": self.trial_validity_head(pooled),
             "phase": self.phase_head(encoded),
-            "boundary": self.boundary_head(encoded),
-            "invalid": self.invalid_head(pooled),
+            "rep_boundary": self.boundary_head(encoded),
             "form_error": self.form_head(pooled),
         }
 
@@ -96,27 +114,80 @@ class TemporalMultiTaskModel(nn.Module):
 def multitask_loss(
     outputs: dict[str, Tensor],
     *,
-    exercise: Tensor,
+    trial_validity: Tensor,
+    trial_validity_mask: Tensor,
     phase: Tensor,
-    boundary: Tensor,
-    invalid: Tensor,
+    phase_mask: Tensor,
+    rep_boundary: Tensor,
+    rep_boundary_mask: Tensor,
     form_error: Tensor,
+    form_error_mask: Tensor,
     frame_mask: Tensor,
 ) -> Tensor:
-    """Combine the five supervised heads while excluding padded frames."""
+    """Combine four independently masked tasks while excluding uncertain labels."""
 
-    phase_logits = outputs["phase"][frame_mask]
-    phase_targets = phase[frame_mask]
-    boundary_logits = outputs["boundary"][frame_mask]
-    boundary_targets = boundary[frame_mask]
-    return (
-        nn.functional.cross_entropy(outputs["exercise"], exercise)
-        + nn.functional.cross_entropy(phase_logits, phase_targets)
-        + nn.functional.binary_cross_entropy_with_logits(
-            boundary_logits, boundary_targets
-        )
-        + nn.functional.cross_entropy(outputs["invalid"], invalid)
-        + nn.functional.binary_cross_entropy_with_logits(
-            outputs["form_error"], form_error
-        )
+    return sum(
+        task_losses(
+            outputs,
+            trial_validity=trial_validity,
+            trial_validity_mask=trial_validity_mask,
+            phase=phase,
+            phase_mask=phase_mask,
+            rep_boundary=rep_boundary,
+            rep_boundary_mask=rep_boundary_mask,
+            form_error=form_error,
+            form_error_mask=form_error_mask,
+            frame_mask=frame_mask,
+        ).values()
+    )
+
+
+def task_losses(
+    outputs: dict[str, Tensor],
+    *,
+    trial_validity: Tensor,
+    trial_validity_mask: Tensor,
+    phase: Tensor,
+    phase_mask: Tensor,
+    rep_boundary: Tensor,
+    rep_boundary_mask: Tensor,
+    form_error: Tensor,
+    form_error_mask: Tensor,
+    frame_mask: Tensor,
+) -> dict[str, Tensor]:
+    """Return one loss per target so tasks can be trained or weighted separately."""
+
+    valid_phase = frame_mask & phase_mask
+    valid_boundary = frame_mask & rep_boundary_mask
+    return {
+        "trial_validity": _masked_cross_entropy(
+            outputs["trial_validity"], trial_validity, trial_validity_mask
+        ),
+        "phase_classification": _masked_cross_entropy(
+            outputs["phase"], phase, valid_phase
+        ),
+        "rep_boundary_detection": _masked_binary_cross_entropy(
+            outputs["rep_boundary"], rep_boundary, valid_boundary.unsqueeze(-1)
+        ),
+        "form_error": _masked_binary_cross_entropy(
+            outputs["form_error"], form_error, form_error_mask
+        ),
+    }
+
+
+def _masked_cross_entropy(logits: Tensor, targets: Tensor, mask: Tensor) -> Tensor:
+    selected = mask.bool()
+    if not bool(selected.any()):
+        return logits.sum() * 0
+    return nn.functional.cross_entropy(logits[selected], targets[selected])
+
+
+def _masked_binary_cross_entropy(
+    logits: Tensor, targets: Tensor, mask: Tensor
+) -> Tensor:
+    selected = mask.bool().expand_as(logits)
+    if not bool(selected.any()):
+        return logits.sum() * 0
+    return nn.functional.binary_cross_entropy_with_logits(
+        logits[selected], targets[selected]
     )

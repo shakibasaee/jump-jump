@@ -14,7 +14,11 @@ from fitness_coach.config import DEFAULT_EXERCISE_CONTENT_DIRECTORY
 def test_packaged_content_is_complete_and_verified() -> None:
     content = load_content_directory(DEFAULT_EXERCISE_CONTENT_DIRECTORY)
 
-    assert [item.exercise_id for item in content] == ["squat", "vertical_jump"]
+    assert [item.exercise_id for item in content] == [
+        "push_up",
+        "squat",
+        "vertical_jump",
+    ]
     assert all(item.demonstrations[0].ownership == "owned" for item in content)
     assert all(item.camera.floor_visible for item in content)
     assert all(item.demonstrations[0].duration_ms == 4000 for item in content)

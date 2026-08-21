@@ -46,9 +46,7 @@ def test_pose_samples_are_separate_and_deletable(tmp_path: Path) -> None:
     store = SQLitePoseSampleStore(tmp_path / "pose.sqlite3")
     frame = PoseFrame(
         timestamp_ms=10,
-        landmarks={
-            LandmarkName.NOSE: Landmark(name=LandmarkName.NOSE, x=0.5, y=0.2)
-        },
+        landmarks={LandmarkName.NOSE: Landmark(name=LandmarkName.NOSE, x=0.5, y=0.2)},
     )
     store.append("s1", frame)
     assert store.count("s1") == 1

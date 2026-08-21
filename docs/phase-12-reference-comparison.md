@@ -29,3 +29,12 @@ It is an observation, not a diagnosis or guarantee of safety.
 Evaluate alignment timing, per-error precision/recall, calibration, coverage,
 abstention, latency, and memory on frozen participant-disjoint data. See
 [TODO.md](../TODO.md) for tasks.
+
+## Current implementation boundary
+
+The baseline aligner now requires phase markers for both sequences, requires the
+same ordered phase sequence, rejects uncovered frames, and permits DTW cells only
+when user and reference phases match. This is a genuine phase constraint, not a
+label attached after unconstrained alignment. Full viewpoint normalization,
+metric-specific deviations, synchronized product replay, and frozen-data
+evaluation are still required before Phase 12 is complete.

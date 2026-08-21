@@ -247,11 +247,7 @@ def route_model(state: DeploymentState, session_id: str) -> ModelRoute:
             shadow_model=None,
             reason="active",
         )
-    bucket = (
-        int(hashlib.sha256(session_id.encode()).hexdigest()[:8], 16)
-        % 10_000
-        / 100
-    )
+    bucket = int(hashlib.sha256(session_id.encode()).hexdigest()[:8], 16) % 10_000 / 100
     primary = candidate if bucket < state.rollout_percent else state.active_model
     shadow = candidate if state.shadow_enabled and primary != candidate else None
     return ModelRoute(

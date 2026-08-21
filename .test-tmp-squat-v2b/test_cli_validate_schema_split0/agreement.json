@@ -1,0 +1,30 @@
+{
+  "annotation_files": 2,
+  "comparable_trials": 1,
+  "labels": [
+    {
+      "cohens_kappa": null,
+      "expected_agreement": 1.0,
+      "label": "excessive_torso_lean",
+      "observed_agreement": 1.0,
+      "positive_prevalence": 1.0,
+      "units": 1
+    },
+    {
+      "cohens_kappa": 1.0,
+      "expected_agreement": 0.5,
+      "label": "insufficient_depth",
+      "observed_agreement": 1.0,
+      "positive_prevalence": 0.5,
+      "units": 2
+    },
+    {
+      "cohens_kappa": 0.0,
+      "expected_agreement": 0.5,
+      "label": "left_right_knee_timing_difference",
+      "observed_agreement": 0.5,
+      "positive_prevalence": 0.25,
+      "units": 2
+    }
+  ]
+}

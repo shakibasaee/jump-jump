@@ -8,7 +8,11 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from fitness_coach.dataset.schema import IDENTIFIER_PATTERN, DatasetSplit
+from fitness_coach.dataset.schema import (
+    IDENTIFIER_PATTERN,
+    SEMVER_PATTERN,
+    DatasetSplit,
+)
 
 
 class LearningModel(BaseModel):
@@ -16,10 +20,9 @@ class LearningModel(BaseModel):
 
 
 class LearningTask(StrEnum):
-    EXERCISE_RECOGNITION = "exercise_recognition"
+    TRIAL_VALIDITY = "trial_validity"
     PHASE_CLASSIFICATION = "phase_classification"
     REP_BOUNDARY_DETECTION = "rep_boundary_detection"
-    INVALID_TRIAL_DETECTION = "invalid_trial_detection"
     FORM_ERROR = "form_error"
 
 
@@ -33,9 +36,6 @@ class ModelFamily(StrEnum):
     POSE_C3D = "pose_c3d"
     MOTIONBERT = "motionbert"
     CAUSAL_TRANSFORMER = "causal_transformer"
-
-
-FORM_ERROR_LABELS = ("insufficient_depth", "hip_sag", "no_countermovement")
 
 
 class LearningSource(LearningModel):
@@ -55,7 +55,8 @@ class LearningSource(LearningModel):
 
 
 class FeatureDatasetManifest(LearningModel):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[2] = 2
+    exercise_id: Literal["squat"] = "squat"
     dataset_manifest_path: str
     split_manifest_path: str
     pose_backend_id: str = Field(pattern=IDENTIFIER_PATTERN)
@@ -80,14 +81,15 @@ class FeatureDatasetManifest(LearningModel):
 class ModelArtifactMetadata(LearningModel):
     """Auditable identity for a trained checkpoint and its data lineage."""
 
-    schema_version: Literal[1] = 1
+    schema_version: Literal[2] = 2
+    exercise_id: Literal["squat"] = "squat"
     model_id: str = Field(pattern=IDENTIFIER_PATTERN)
     model_version: str
     family: ModelFamily
     tasks: tuple[LearningTask, ...] = Field(min_length=1)
     checkpoint_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     source_manifest_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
-    feature_schema_version: Literal[1] = 1
+    feature_schema_version: int = Field(default=2, ge=1)
     pose_backend_id: str = Field(pattern=IDENTIFIER_PATTERN)
     landmark_schema_version: str
     coordinate_system: Literal["hip_centered_torso_normalized"]
@@ -109,7 +111,19 @@ class ModelArtifactMetadata(LearningModel):
         return self
 
 
+class PredictionProvenance(LearningModel):
+    """Required model, feature, protocol, and dataset identity for one output."""
+
+    model_id: str = Field(pattern=IDENTIFIER_PATTERN)
+    model_version: str = Field(min_length=1)
+    feature_schema_version: int = Field(ge=1)
+    protocol_version: str = Field(pattern=SEMVER_PATTERN)
+    dataset_version: str = Field(pattern=SEMVER_PATTERN)
+
+
 class PredictionRecord(LearningModel):
+    schema_version: Literal[2] = 2
+    exercise_id: Literal["squat"] = "squat"
     trial_id: str = Field(pattern=IDENTIFIER_PATTERN)
     split: DatasetSplit
     task: LearningTask
@@ -120,6 +134,7 @@ class PredictionRecord(LearningModel):
     abstained: bool
     abstention_reason: str | None = None
     source: Literal["learned", "heuristic", "heuristic_fallback"]
+    provenance: PredictionProvenance
 
     @model_validator(mode="after")
     def validate_prediction(self) -> Self:

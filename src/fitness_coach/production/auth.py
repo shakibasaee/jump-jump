@@ -66,9 +66,7 @@ class Principal:
     @property
     def permissions(self) -> frozenset[Permission]:
         return frozenset(
-            permission
-            for role in self.roles
-            for permission in ROLE_PERMISSIONS[role]
+            permission for role in self.roles for permission in ROLE_PERMISSIONS[role]
         )
 
     def require(self, permission: Permission) -> None:

@@ -15,6 +15,38 @@ because its interfaces or placeholder models exist.
 - Every video, pose trace, model, and protocol must be versioned and checksummed.
 - Do not add clinical or safety claims without appropriate validation.
 
+## Data-collection stabilization gate
+
+Large-scale recording is blocked until this gate is complete. A small engineering
+pilot may be authorized later to validate capture and annotation, but it must not
+quietly become the training dataset.
+
+- [x] Fix push-up timestamp-zero, phase chronology, abandoned-rep, tracking-loss,
+  reset, and completion-metric behavior.
+- [x] Run formatting, lint, strict typing, Python tests, and all frontend tests in
+  CI.
+- [x] Build the wheel and smoke-test the installed three-exercise composition and
+  packaged media.
+- [x] Load reference artifacts with artifact and optional source-media checksum
+  verification.
+- [x] Require same-phase, same-order alignment in Phase 12 DTW.
+- [x] Require model, feature-schema, protocol, and dataset provenance on learned,
+  heuristic, fallback, and offline-evaluation predictions.
+- [x] Narrow the first ML target to squat and remove exercise recognition from its
+  training contract.
+- [x] Separate trial validity, phase classification, rep boundaries, and form
+  errors into independently masked targets.
+- [x] Limit squat form targets to insufficient depth, excessive torso lean, and
+  clear left/right knee timing difference; do not add a `good_form` label.
+- [x] Add explicit task/form uncertainty states, controlled abstention reasons,
+  per-error observability, and camera-aware annotation rules.
+- [ ] Run a double-blind rater calibration set and revise thresholds that do not
+  meet the agreement gate.
+- [ ] Freeze and review the squat protocol and squat-v2 annotation taxonomy after
+  the calibration dry-run. Push-up and vertical-jump ML protocols remain deferred.
+- [ ] Run a small capture dry-run and resolve protocol ambiguity before recruiting
+  the larger pilot.
+
 ## Now - Phase 9: catalog and demonstration media
 
 Priority: P0. This removes the frontend duplication that currently makes every
@@ -50,15 +82,15 @@ Exit criteria:
 Priority: P0. Push-up proves that the exercise platform supports a different
 body orientation and camera protocol.
 
-- [ ] Write the push-up protocol and supported side/oblique views.
-- [ ] Define phases: `ready`, `descending`, `bottom`, `ascending`, `locked_out`.
-- [ ] Define observable errors: insufficient depth, hip sag/pike, incomplete
+- [x] Write the push-up protocol and supported side/oblique views.
+- [x] Define phases: `ready`, `descending`, `bottom`, `ascending`, `locked_out`.
+- [x] Define observable errors: insufficient depth, hip sag/pike, incomplete
   lockout, and clearly measurable bilateral timing differences.
-- [ ] Add the push-up TOML definition and plugin package.
-- [ ] Implement feature extraction, phase estimation, rep segmentation,
+- [x] Add the push-up TOML definition and plugin package.
+- [x] Implement feature extraction, phase estimation, rep segmentation,
   heuristic quality evaluation, and abstention.
 - [ ] Reject incompatible views and insufficient full-body framing.
-- [ ] Add configuration, component, analyzer, regression, API, and performance
+- [x] Add configuration, component, analyzer, regression, API, and performance
   tests.
 - [ ] Record pilot videos containing valid reps, invalid trials, natural errors,
   and non-exercise movement.
@@ -75,17 +107,18 @@ Exit criteria:
 
 Priority: P0. A displayed video is not yet a reference model.
 
-- [ ] Define a versioned `ReferenceMotion` schema.
+- [x] Define a versioned `ReferenceMotion` schema.
 - [ ] Build an offline command that extracts canonical pose from a demonstration.
-- [ ] Store estimator metadata, source checksum, landmark confidence, normalized
+- [x] Store estimator metadata, source checksum, landmark confidence, normalized
   coordinates, joint angles, velocities, and masks.
 - [ ] Add manually reviewed phase markers and repetition boundaries.
 - [ ] Define viewpoint-specific observable joints and metric weights.
-- [ ] Represent acceptable phase/metric ranges instead of a single exact pose.
+- [x] Represent acceptable phase/metric ranges instead of a single exact pose.
 - [ ] Validate reference traces for missing joints, implausible bones, timing,
   and protocol compatibility.
 - [ ] Package small public metadata separately from restricted source video.
-- [ ] Add reproducibility and corruption tests.
+- [x] Add verified file/directory loading, registry lookup, reproducibility,
+  source-integrity, and artifact-corruption tests.
 
 Exit criteria:
 
@@ -99,7 +132,7 @@ Priority: P1. Start with an interpretable baseline before learned similarity.
 
 - [ ] Capture a complete canonical pose sequence for each user repetition.
 - [ ] Normalize user and reference by pelvis, scale, orientation, and viewpoint.
-- [ ] Implement phase-constrained Dynamic Time Warping.
+- [x] Implement phase-constrained Dynamic Time Warping.
 - [ ] Compare relevant angle, bone-vector, ROM, timing, and stability trajectories.
 - [ ] Weight differences by confidence, observability, phase, and exercise.
 - [ ] Produce structured deviations with metric, phase, severity, confidence,

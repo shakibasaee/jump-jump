@@ -8,6 +8,9 @@ import pytest
 from pydantic import ValidationError
 
 from fitness_coach.dataset.schema import (
+    EXERCISE_FORM_ERRORS,
+    SQUAT_FORM_ERROR_VIEWS,
+    AnnotationState,
     CameraView,
     DatasetManifest,
     DatasetSplit,
@@ -15,12 +18,15 @@ from fitness_coach.dataset.schema import (
     DeviceRecord,
     ExerciseProtocolRef,
     FormErrorAnnotation,
+    FormErrorState,
     ParticipantRecord,
     PhaseAnnotation,
     RepBoundary,
     SessionRecord,
     SplitAssignment,
     SplitManifest,
+    SquatLearningTask,
+    TaskAnnotationStatus,
     TimeSpan,
     TrialAnnotation,
     TrialRecord,
@@ -43,6 +49,7 @@ from fitness_coach.ml.calibration import (
 )
 from fitness_coach.ml.cli import main
 from fitness_coach.ml.dataset import (
+    FORM_ERROR_LABELS,
     PHASE_LABELS,
     TrialLearningInput,
     WindowDataset,
@@ -63,7 +70,12 @@ from fitness_coach.ml.schema import (
     FeatureDatasetManifest,
     LearningSource,
     LearningTask,
+    PredictionProvenance,
     PredictionRecord,
+)
+from fitness_coach.ml.squat_target import (
+    SQUAT_FORM_ERROR_DEFINITIONS,
+    SQUAT_TASK_DEFINITIONS,
 )
 
 
@@ -190,6 +202,14 @@ def _dataset_contracts() -> tuple[DatasetManifest, SplitManifest, TrialAnnotatio
         created_at=datetime.now(UTC),
         annotator_confidence=0.95,
         trial_validity=TrialValidity.VALID,
+        task_statuses=tuple(
+            TaskAnnotationStatus(
+                task=task,
+                state=AnnotationState.ANNOTATED,
+                confidence=0.95,
+            )
+            for task in SquatLearningTask
+        ),
         reps=(
             RepBoundary(
                 rep_index=1,
@@ -215,11 +235,28 @@ def _dataset_contracts() -> tuple[DatasetManifest, SplitManifest, TrialAnnotatio
         form_errors=(
             FormErrorAnnotation(
                 label="insufficient_depth",
+                state=FormErrorState.PRESENT,
                 span=TimeSpan(start_ms=150, end_ms=250),
+                rep_index=1,
+                side="not_applicable",
+                confidence=0.9,
+                observable_evidence="hip remains above knee line",
+            ),
+            FormErrorAnnotation(
+                label="excessive_torso_lean",
+                state=FormErrorState.ABSENT,
+                rep_index=1,
+                side="not_applicable",
+                confidence=0.9,
+                observable_evidence="trunk stays within the protocol threshold",
+            ),
+            FormErrorAnnotation(
+                label="left_right_knee_timing_difference",
+                state=FormErrorState.UNOBSERVABLE,
                 rep_index=1,
                 side="bilateral",
                 confidence=0.9,
-                observable_evidence="hip remains above knee line",
+                abstention_reason="unsupported_view",
             ),
         ),
         adjudicated=True,
@@ -245,6 +282,22 @@ def test_sequence_features_values_masks_and_derivatives() -> None:
     assert not low.coordinate_mask[1].any()
 
 
+def test_squat_target_has_exact_tasks_and_observable_error_vocabulary() -> None:
+    assert {item.task for item in SQUAT_TASK_DEFINITIONS} == {
+        task.value for task in LearningTask
+    }
+    assert {item.label for item in SQUAT_FORM_ERROR_DEFINITIONS} == set(
+        EXERCISE_FORM_ERRORS["squat"]
+    )
+    assert {
+        item.label: frozenset(item.required_views)
+        for item in SQUAT_FORM_ERROR_DEFINITIONS
+    } == SQUAT_FORM_ERROR_VIEWS
+    assert "good_form" not in {item.label for item in SQUAT_FORM_ERROR_DEFINITIONS}
+    assert all(item.uncertainty_option for item in SQUAT_TASK_DEFINITIONS)
+    assert all(item.abstention_policy for item in SQUAT_TASK_DEFINITIONS)
+
+
 def test_window_dataset_labels_subject_split_and_safe_round_trip(
     tmp_path: Path,
 ) -> None:
@@ -258,10 +311,21 @@ def test_window_dataset_labels_subject_split_and_safe_round_trip(
     )
     assert result.windows == 2
     assert result.features.shape[:2] == (2, 4)
-    assert result.exercise_labels.tolist() == [0, 0]
-    assert PHASE_LABELS[result.phase_labels[0, 1]] == "squat.eccentric"
+    assert PHASE_LABELS[result.phase_labels[0, 1]] == "eccentric"
+    assert result.phase_label_mask[0, 1]
     assert result.boundary_labels[0, 1, 0] == 1
-    assert result.form_error_labels[:, 0].tolist() == [1, 1]
+    assert result.boundary_label_mask[0, 1]
+    assert result.trial_validity_labels.tolist() == [1, 1]
+    assert result.trial_validity_mask.tolist() == [True, True]
+    assert result.form_error_labels[
+        :, FORM_ERROR_LABELS.index("insufficient_depth")
+    ].tolist() == [1, 1]
+    assert result.form_error_mask[
+        :, FORM_ERROR_LABELS.index("excessive_torso_lean")
+    ].tolist() == [True, True]
+    assert result.form_error_mask[
+        :, FORM_ERROR_LABELS.index("left_right_knee_timing_difference")
+    ].tolist() == [False, False]
     assert set(result.splits) == {"train"}
 
     output = tmp_path / "features.npz"
@@ -286,6 +350,59 @@ def test_window_dataset_labels_subject_split_and_safe_round_trip(
         )
 
 
+def test_uncertain_trial_masks_all_targets_and_non_squat_is_rejected() -> None:
+    dataset, splits, annotation = _dataset_contracts()
+    uncertain_data = annotation.model_dump(mode="json")
+    uncertain_data.update(
+        {
+            "trial_validity": "uncertain",
+            "validity_reasons": ["occlusion"],
+            "reps": [],
+            "phases": [],
+            "form_errors": [],
+            "task_statuses": [
+                {
+                    "task": task.value,
+                    "state": "uncertain"
+                    if task is SquatLearningTask.TRIAL_VALIDITY
+                    else "unobservable",
+                    "confidence": 0.4,
+                    "abstention_reason": "occlusion",
+                }
+                for task in SquatLearningTask
+            ],
+        }
+    )
+    uncertain = TrialAnnotation.model_validate(uncertain_data)
+    result = build_window_dataset(
+        dataset,
+        splits,
+        (TrialLearningInput("trial001", _trace(), uncertain),),
+        window_frames=4,
+    )
+    assert result.trial_validity_labels.tolist() == [-1, -1]
+    assert not result.trial_validity_mask.any()
+    assert not result.phase_label_mask.any()
+    assert not result.boundary_label_mask.any()
+    assert not result.form_error_mask.any()
+
+    push_up_trial = dataset.trials[0].model_copy(
+        update={
+            "protocol": ExerciseProtocolRef(
+                exercise_id="push_up", protocol_version="1.0.0"
+            )
+        }
+    )
+    push_up_dataset = dataset.model_copy(update={"trials": (push_up_trial,)})
+    with pytest.raises(ValueError, match="squat trials only"):
+        build_window_dataset(
+            push_up_dataset,
+            splits,
+            (TrialLearningInput("trial001", _trace(), annotation),),
+            window_frames=4,
+        )
+
+
 def test_temporal_summary_calibration_and_selective_fallback() -> None:
     features = np.asarray(
         [[[1.0], [2.0], [0.0]], [[3.0], [5.0], [7.0]]], dtype=np.float32
@@ -305,38 +422,78 @@ def test_temporal_summary_calibration_and_selective_fallback() -> None:
     assert softmax(logits).shape == logits.shape
 
     accepted = select_prediction(
-        np.asarray([0.1, 0.9]), input_coverage=1, policy=AbstentionPolicy()
+        np.asarray([0.1, 0.9]),
+        input_coverage=1,
+        policy=AbstentionPolicy(),
+        provenance=learned_provenance(),
     )
     routed = route_with_heuristic_fallback(
-        accepted, ("squat", "push_up"), lambda: "jump"
+        accepted,
+        ("squat", "push_up"),
+        lambda: "jump",
+        heuristic_provenance=heuristic_provenance(),
     )
     assert routed.value == "push_up" and routed.source == "learned"
+    assert routed.provenance == learned_provenance()
     abstained = select_prediction(
-        np.asarray([0.48, 0.52]), input_coverage=1, policy=AbstentionPolicy()
+        np.asarray([0.48, 0.52]),
+        input_coverage=1,
+        policy=AbstentionPolicy(),
+        provenance=learned_provenance(),
     )
-    fallback = route_with_heuristic_fallback(abstained, ("a", "b"), lambda: "heuristic")
+    fallback = route_with_heuristic_fallback(
+        abstained,
+        ("a", "b"),
+        lambda: "heuristic",
+        heuristic_provenance=heuristic_provenance(),
+    )
     assert fallback.value == "heuristic" and fallback.source == "heuristic_fallback"
+    assert fallback.provenance == heuristic_provenance()
     mandatory = route_with_heuristic_fallback(
         accepted,
         ("a", "b"),
         lambda: "heuristic",
+        heuristic_provenance=heuristic_provenance(),
         mandatory_abstention_reason="bad_camera",
     )
     assert mandatory.value is None and mandatory.source == "abstained"
 
 
-def _prediction(source: str, predicted: str | None = "squat") -> PredictionRecord:
+def learned_provenance() -> PredictionProvenance:
+    return PredictionProvenance(
+        model_id="causal_transformer",
+        model_version="1.0.0",
+        feature_schema_version=2,
+        protocol_version="1.0.0",
+        dataset_version="1.0.0",
+    )
+
+
+def heuristic_provenance() -> PredictionProvenance:
+    return PredictionProvenance(
+        model_id="push_up_heuristic",
+        model_version="1",
+        feature_schema_version=2,
+        protocol_version="1.0.0",
+        dataset_version="1.0.0",
+    )
+
+
+def _prediction(source: str, predicted: str | None = "valid") -> PredictionRecord:
     return PredictionRecord(
         trial_id="trial001",
         split=DatasetSplit.FROZEN_TEST,
-        task=LearningTask.EXERCISE_RECOGNITION,
-        true_label="squat",
+        task=LearningTask.TRIAL_VALIDITY,
+        true_label="valid",
         predicted_label=predicted,
-        probabilities={"squat": 0.8, "push_up": 0.2},
+        probabilities={"valid": 0.8, "invalid": 0.2},
         confidence=0.8,
         abstained=predicted is None,
         abstention_reason="low_confidence" if predicted is None else None,
         source=source,
+        provenance=(
+            learned_provenance() if source == "learned" else heuristic_provenance()
+        ),
     )
 
 

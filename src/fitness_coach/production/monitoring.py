@@ -123,13 +123,12 @@ class DriftMonitor:
                 for name, values in self._values.items():
                     deviation = self._reference.standard_deviations[name]
                     denominator = max(abs(deviation), 1e-9)
-                    shifts[name] = abs(
-                        statistics.fmean(values) - self._reference.means[name]
-                    ) / denominator
+                    shifts[name] = (
+                        abs(statistics.fmean(values) - self._reference.means[name])
+                        / denominator
+                    )
         shifted = tuple(
-            sorted(
-                name for name, value in shifts.items() if value >= self._threshold
-            )
+            sorted(name for name, value in shifts.items() if value >= self._threshold)
         )
         maximum = max(shifts.values(), default=0.0)
         return DriftReport(

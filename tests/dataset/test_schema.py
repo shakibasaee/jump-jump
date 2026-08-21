@@ -111,6 +111,10 @@ def test_participant_grants_must_be_unique() -> None:
         ("unknown_rep", "references an unknown rep"),
         ("overlap", "rep boundaries cannot overlap"),
         ("outside_rep", "remain inside their rep boundary"),
+        ("unknown_form", "cover every active label"),
+        ("duplicate_task", "each squat learning task once"),
+        ("uncertain_without_reason", "need an abstention reason"),
+        ("absent_without_evidence", "need observable evidence"),
     ],
 )
 def test_annotation_rejects_inconsistent_state(mutation: str, message: str) -> None:
@@ -120,14 +124,28 @@ def test_annotation_rejects_inconsistent_state(mutation: str, message: str) -> N
     elif mutation == "valid_reason":
         data["validity_reasons"] = ["occlusion"]
     elif mutation == "missing_reason":
-        data["trial_validity"] = "abstain"
+        data["trial_validity"] = "invalid"
     elif mutation == "abstained_labels":
-        data["trial_validity"] = "abstain"
+        data["trial_validity"] = "uncertain"
         data["validity_reasons"] = ["occlusion"]
+        data["task_statuses"][0] = {  # type: ignore[index]
+            "task": "trial_validity",
+            "state": "uncertain",
+            "confidence": 0.5,
+            "abstention_reason": "occlusion",
+        }
     elif mutation == "overlap":
         data["reps"][1]["span"]["start_ms"] = 2000  # type: ignore[index]
     elif mutation == "outside_rep":
         data["phases"][0]["span"]["start_ms"] = 400  # type: ignore[index]
+    elif mutation == "unknown_form":
+        data["form_errors"][0]["label"] = "hip_sag"  # type: ignore[index]
+    elif mutation == "duplicate_task":
+        data["task_statuses"][1]["task"] = "trial_validity"  # type: ignore[index]
+    elif mutation == "uncertain_without_reason":
+        data["task_statuses"][1]["state"] = "uncertain"  # type: ignore[index]
+    elif mutation == "absent_without_evidence":
+        del data["form_errors"][1]["observable_evidence"]  # type: ignore[index]
     else:
         data["phases"][0]["rep_index"] = 99  # type: ignore[index]
 
