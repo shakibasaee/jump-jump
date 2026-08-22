@@ -1,5 +1,6 @@
 """Real-video trace extraction tests without loading native ML models."""
 
+import ctypes
 from pathlib import Path
 from typing import Any
 
@@ -198,3 +199,11 @@ def test_rss_probe_and_extract_cli(
                 "-1",
             ]
         )
+
+
+def test_windows_rss_probe_fails_closed_without_windows_loader(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delattr(ctypes, "WinDLL", raising=False)
+
+    assert pose_video._windows_rss_mb() is None

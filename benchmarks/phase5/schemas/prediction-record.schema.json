@@ -85,6 +85,12 @@
       "title": "Confidence",
       "type": "number"
     },
+    "exercise_id": {
+      "const": "squat",
+      "default": "squat",
+      "title": "Exercise Id",
+      "type": "string"
+    },
     "predicted_label": {
       "anyOf": [
         {
@@ -106,6 +112,12 @@
     },
     "provenance": {
       "$ref": "#/$defs/PredictionProvenance"
+    },
+    "schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema Version",
+      "type": "integer"
     },
     "source": {
       "enum": [

@@ -23,12 +23,19 @@ uv sync --all-groups --extra mediapipe
 
 ```powershell
 uv lock --check
-uv run ruff format --check src tests benchmarks
-uv run ruff check src tests benchmarks
-uv run mypy src tests benchmarks
+uv sync --locked --all-groups
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
 uv run pytest
+npm test
 uv build
 ```
+
+The CI package job additionally installs the wheel into a clean Python 3.12
+environment and verifies the packaged three-exercise catalog and content
+composition. Treat `.github/workflows/ci.yml` as the operational source of truth
+when changing these gates.
 
 ## Applications
 

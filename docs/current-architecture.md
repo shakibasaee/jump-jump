@@ -1,4 +1,9 @@
-# Current Architecture Review
+# Historical Repository Architecture Review
+
+> **Historical status:** This is a recovery snapshot of revision
+> `bc02deb3c50a7e9b45ffc522501a4ddf6c3fc5ce` from 2026-07-29. It does not
+> describe the current executable repository and is retained only for engineering
+> provenance. Use [architecture.md](architecture.md) for the active architecture.
 
 **Review date:** 2026-07-29  
 **Repository:** `shakibasaee/jump-jump`  

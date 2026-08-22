@@ -152,8 +152,11 @@ def _windows_rss_mb() -> float | None:
         ]
 
     try:
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        psapi = ctypes.WinDLL("psapi", use_last_error=True)
+        win_dll = getattr(ctypes, "WinDLL", None)
+        if win_dll is None:
+            return None
+        kernel32 = win_dll("kernel32", use_last_error=True)
+        psapi = win_dll("psapi", use_last_error=True)
         counters = ProcessMemoryCounters()
         counters.cb = ctypes.sizeof(counters)
         process = kernel32.GetCurrentProcess()

@@ -1,9 +1,10 @@
 # Jump Jump implementation backlog
 
-This backlog covers the next product track: adding exercises, owned demonstration
-media, reference-motion comparison, and corrective coaching. Phases 9-14 are
-ordered dependencies. A later phase must not be presented as complete merely
-because its interfaces or placeholder models exist.
+This backlog preserves the earlier exercise, media, reference-motion, and
+corrective-coaching track. Current work is the Phase 0 evidence remediation gate;
+P0.2 must not begin until its readiness review passes. The historical Phases 9-14
+remain ordered dependencies, and a later phase must not be presented as complete
+merely because its interfaces or placeholder models exist.
 
 ## Working rules
 
@@ -47,7 +48,7 @@ quietly become the training dataset.
 - [ ] Run a small capture dry-run and resolve protocol ambiguity before recruiting
   the larger pilot.
 
-## Now - Phase 9: catalog and demonstration media
+## Historical Phase 9: catalog and demonstration media
 
 Priority: P0. This removes the frontend duplication that currently makes every
 new exercise expensive.

@@ -5,7 +5,7 @@ movement analysis. It converts estimator-neutral pose landmarks into exercise
 phases, repetitions, biomechanics metrics, coaching feedback, sets, and session
 history through a versioned HTTP API.
 
-The current release supports **squats** and **vertical jumps**. It is a
+The current release supports **squats**, **vertical jumps**, and **push-ups**. It is a
 production-oriented engineering foundation, not a clinical device or a fully
 validated commercial coaching product.
 
@@ -87,12 +87,19 @@ internet access; subsequent caching depends on the browser.
 
 ```powershell
 uv lock --check
-uv run ruff format --check src tests benchmarks
-uv run ruff check src tests benchmarks
-uv run mypy src tests benchmarks
+uv sync --locked --all-groups
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
 uv run pytest
+npm test
 uv build
 ```
+
+The CI package job also installs the built wheel into a clean Python 3.12
+environment and verifies that all three exercise definitions and content records
+are packaged. The workflow file is the operational source of truth for this
+smoke test.
 
 Run the analyzer-only latency benchmark:
 
