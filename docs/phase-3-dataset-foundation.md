@@ -1,15 +1,23 @@
 # Phase 3 dataset foundation
 
-Phase 3 establishes a consent-first, subject-disjoint dataset workflow for the
-three versioned exercise protocols. It creates contracts and tooling; it does
-not claim that a real pilot has already been recorded or that model accuracy is
-dataset-validated.
+Status: **historical workflow foundation; current schema scope clarified below**.
+
+Phase 3 established a consent-first, subject-disjoint dataset workflow for the
+three versioned exercise protocols. The current executable contract has since
+split its versions by responsibility: `DatasetManifest` and `SplitManifest`
+remain broad version-1 contracts, while `TrialAnnotation` is now the active
+squat-only version-2 annotation contract. There is no active push-up or
+vertical-jump annotation contract. This phase creates contracts and tooling; it
+does not claim that a real pilot has already been recorded or that model accuracy
+is dataset-validated.
 
 ## Deliverables
 
-- Strict version-1 schemas connect pseudonymous participants, sessions, capture
-  devices, protocol versions, trials, rep boundaries, phases, observable form
-  labels, occlusions, validity, annotator confidence, and failure cases.
+- Strict version-1 manifest and split schemas connect pseudonymous participants,
+  sessions, capture devices, protocol versions, trials, consent, and immutable
+  subject-level assignments. The squat-only version-2 annotation schema connects
+  trial validity, rep boundaries, phases, controlled form labels, occlusions,
+  task uncertainty, annotator confidence, and abstention reasons.
 - Validation checks references, consent status, relative paths, hashes, trial
   IDs, annotation bounds, and schema conformance.
 - Deterministic subject-level splitting keeps every session and device for a

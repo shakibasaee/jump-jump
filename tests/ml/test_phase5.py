@@ -1,5 +1,6 @@
 """Phase 5 feature, calibration, abstention, and comparison tests."""
 
+import json
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from pydantic import ValidationError
 
 from fitness_coach.dataset.schema import (
     EXERCISE_FORM_ERRORS,
+    EXERCISE_PHASES,
     SQUAT_FORM_ERROR_VIEWS,
     AnnotationState,
     CameraView,
@@ -32,6 +34,7 @@ from fitness_coach.dataset.schema import (
     TrialRecord,
     TrialValidity,
 )
+from fitness_coach.dataset.tools import canonical_sha256
 from fitness_coach.domain import InferenceDevice, LandmarkName
 from fitness_coach.evaluation.pose_schema import (
     BackendFamily,
@@ -75,6 +78,7 @@ from fitness_coach.ml.schema import (
 )
 from fitness_coach.ml.squat_target import (
     SQUAT_FORM_ERROR_DEFINITIONS,
+    SQUAT_PHASE_LABELS,
     SQUAT_TASK_DEFINITIONS,
 )
 
@@ -183,7 +187,9 @@ def _dataset_contracts() -> tuple[DatasetManifest, SplitManifest, TrialAnnotatio
     splits = SplitManifest(
         dataset_name=dataset.dataset_name,
         dataset_version=dataset.dataset_version,
-        source_manifest_sha256="1" * 64,
+        source_manifest_sha256=canonical_sha256(
+            dataset.model_dump(mode="json", exclude_none=True)
+        ),
         seed="test",
         created_at=datetime.now(UTC),
         assignments=(
@@ -293,9 +299,26 @@ def test_squat_target_has_exact_tasks_and_observable_error_vocabulary() -> None:
         item.label: frozenset(item.required_views)
         for item in SQUAT_FORM_ERROR_DEFINITIONS
     } == SQUAT_FORM_ERROR_VIEWS
+    assert set(SQUAT_PHASE_LABELS) == set(EXERCISE_PHASES["squat"])
     assert "good_form" not in {item.label for item in SQUAT_FORM_ERROR_DEFINITIONS}
     assert all(item.uncertainty_option for item in SQUAT_TASK_DEFINITIONS)
     assert all(item.abstention_policy for item in SQUAT_TASK_DEFINITIONS)
+
+    root = Path(__file__).parents[2]
+    cvat = json.loads(
+        (root / "dataset" / "cvat" / "labels-squat-v2.json").read_text(encoding="utf-8")
+    )
+    assert cvat["tasks"] == [item.task for item in SQUAT_TASK_DEFINITIONS]
+    assert cvat["phase_values"] == list(SQUAT_PHASE_LABELS)
+    assert cvat["form_error_definitions"] == {
+        item.label: {
+            "definition": item.definition,
+            "supported_views": list(item.required_views),
+            "uncertain": item.uncertainty_rule,
+            "unobservable": item.abstention_rule,
+        }
+        for item in SQUAT_FORM_ERROR_DEFINITIONS
+    }
 
 
 def test_window_dataset_labels_subject_split_and_safe_round_trip(
@@ -394,10 +417,39 @@ def test_uncertain_trial_masks_all_targets_and_non_squat_is_rejected() -> None:
         }
     )
     push_up_dataset = dataset.model_copy(update={"trials": (push_up_trial,)})
+    push_up_splits = splits.model_copy(
+        update={
+            "source_manifest_sha256": canonical_sha256(
+                push_up_dataset.model_dump(mode="json", exclude_none=True)
+            )
+        }
+    )
     with pytest.raises(ValueError, match="squat trials only"):
         build_window_dataset(
             push_up_dataset,
-            splits,
+            push_up_splits,
+            (TrialLearningInput("trial001", _trace(), annotation),),
+            window_frames=4,
+        )
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"dataset_name": "other_dataset"}, "dataset name"),
+        ({"dataset_version": "2.0.0"}, "dataset version"),
+        ({"source_manifest_sha256": "0" * 64}, "source hash"),
+    ],
+)
+def test_window_dataset_rejects_mismatched_split_identity(
+    change: dict[str, object], message: str
+) -> None:
+    dataset, splits, annotation = _dataset_contracts()
+
+    with pytest.raises(ValueError, match=message):
+        build_window_dataset(
+            dataset,
+            splits.model_copy(update=change),
             (TrialLearningInput("trial001", _trace(), annotation),),
             window_frames=4,
         )
@@ -522,7 +574,13 @@ def test_prediction_contract_comparison_and_schema_cli(tmp_path: Path) -> None:
 
     schemas = tmp_path / "schemas"
     assert main(["schema", "--output-directory", str(schemas)]) == 0
-    assert (schemas / "feature-dataset.schema.json").is_file()
+    tracked_schemas = Path(__file__).parents[2] / "benchmarks" / "phase5" / "schemas"
+    for name in (
+        "feature-dataset.schema.json",
+        "prediction-record.schema.json",
+        "model-artifact.schema.json",
+    ):
+        assert (schemas / name).read_bytes() == (tracked_schemas / name).read_bytes()
     specification = FeatureDatasetManifest(
         dataset_manifest_path="dataset.json",
         split_manifest_path="splits.json",

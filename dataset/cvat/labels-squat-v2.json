@@ -52,20 +52,20 @@
     "insufficient_depth": {
       "definition": "At the deepest confidently visible frame, the hip-joint centre remains more than 0.05 torso lengths vertically above the knee-joint centre.",
       "supported_views": ["side_left", "side_right", "front_oblique", "rear_oblique"],
-      "uncertain": "The margin is within +/-0.05 torso lengths of the threshold or the deepest frame is ambiguous.",
-      "unobservable": "The view is frontal-only, hip or knee landmarks are occluded, or perspective prevents a defensible comparison."
+      "uncertain": "Use uncertain when the measured margin is within +/-0.05 torso lengths of the threshold or the deepest frame is ambiguous.",
+      "unobservable": "Use unobservable for frontal-only views, occluded hip/knee landmarks, or perspective that prevents a defensible depth comparison."
     },
     "excessive_torso_lean": {
       "definition": "The shoulder-midpoint to hip-midpoint trunk axis is more than 45 degrees from vertical for at least 150 ms during eccentric or bottom phase.",
       "supported_views": ["side_left", "side_right", "front_oblique", "rear_oblique"],
-      "uncertain": "Inclination or duration is within 5 degrees or one decoded frame of the threshold.",
-      "unobservable": "The trunk axis or a supported sagittal/oblique view is unavailable."
+      "uncertain": "Use uncertain when inclination or duration is within the annotation tolerance (5 degrees or one decoded frame) of the threshold.",
+      "unobservable": "Use unobservable when the trunk axis or a supported sagittal/oblique view is unavailable."
     },
     "left_right_knee_timing_difference": {
       "definition": "The left and right knees reach the eccentric-to-bottom or bottom-to-concentric transition at least 200 ms apart.",
       "supported_views": ["front", "rear", "front_oblique", "rear_oblique"],
-      "uncertain": "The difference is 150-250 ms or either transition frame cannot be selected consistently.",
-      "unobservable": "The view is side-only, one leg is hidden, landmark identity swaps, or fewer than six usable frames surround the transition."
+      "uncertain": "Use uncertain when the observed difference is 150-250 ms or either transition frame cannot be selected consistently.",
+      "unobservable": "Use unobservable for side-only views, a hidden leg, landmark identity swaps, or fewer than six usable frames around a transition."
     }
   }
 }

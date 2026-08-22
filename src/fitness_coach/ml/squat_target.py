@@ -1,9 +1,19 @@
-"""Frozen vocabulary and observable definitions for the first ML target."""
+"""Canonical semantics for the squat-only P0.3 calibration target.
+
+This module is the semantic source for the current annotation and evaluation
+contract.  Its identifiers and operational definitions are frozen as the input
+to annotation-guide work and rater calibration.  The numeric thresholds remain
+calibration candidates: they are not approved for collection, are not clinical
+claims, and must not be changed without a recorded protocol-version decision.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+SQUAT_EXERCISE_ID = "squat"
+SQUAT_PROTOCOL_VERSION = "1.0.0"
+SQUAT_ANNOTATION_SCHEMA_VERSION = 2
 SQUAT_PHASE_LABELS = ("standing", "eccentric", "bottom", "concentric")
 SQUAT_FORM_ERROR_LABELS = (
     "insufficient_depth",

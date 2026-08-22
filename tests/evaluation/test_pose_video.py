@@ -1,6 +1,7 @@
 """Real-video trace extraction tests without loading native ML models."""
 
 import ctypes
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -150,7 +151,10 @@ def test_rss_probe_and_extract_cli(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     rss = current_process_rss_mb()
-    assert rss is None or rss > 0
+    if sys.platform == "win32":
+        assert rss is not None and rss > 0
+    else:
+        assert rss is None or rss > 0
     result = PoseTrace.model_validate(
         {
             "backend_id": "mediapipe_lite",

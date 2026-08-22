@@ -9,6 +9,7 @@ dist/
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+.test-tmp-*/
 
 # Environments and local configuration
 .venv/

@@ -4,7 +4,7 @@
 
 - Python 3.11 and 3.12
 - Windows and Linux
-- `uv` for dependency and environment management
+- `uv` 0.11.32 for dependency and environment management (the CI/Docker pin)
 
 ## Bootstrap
 
@@ -36,6 +36,20 @@ The CI package job additionally installs the wheel into a clean Python 3.12
 environment and verifies the packaged three-exercise catalog and content
 composition. Treat `.github/workflows/ci.yml` as the operational source of truth
 when changing these gates.
+
+### Windows pytest directory permissions
+
+If `uv run pytest` reports access denied for `.pytest_cache` or a
+`%TEMP%\pytest-of-*` directory, repair that user-owned directory's ACL/ownership
+outside the repository. The source tree does not require a custom temp path.
+For diagnosis only, the following keeps the same tests and coverage gate while
+bypassing the two cache locations:
+
+```powershell
+uv run pytest --basetemp=artifacts/pytest-basetemp -p no:cacheprovider
+```
+
+Do not treat that workaround as a substitute for the standard command in CI.
 
 ## Applications
 

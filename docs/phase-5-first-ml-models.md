@@ -23,6 +23,29 @@ threshold selection use `validation`; final reporting uses `frozen_test`;
 `difficult_test` is reported separately. A camera/setup abstention remains
 mandatory, and rollout starts in shadow mode.
 
+## Contract authority and runtime separation
+
+`src/fitness_coach/ml/squat_target.py` is the semantic source for the current
+candidate task and form-error definitions. `src/fitness_coach/dataset/schema.py`
+is the structural persistence contract, and the JSON Schemas are generated from
+the Pydantic models. This document and the CVAT setup are human-facing projections
+of those sources. Candidate authority does not mean the thresholds are approved
+for collection: the camera protocol and rater calibration still have to be
+reviewed and frozen.
+
+The [Phase 0.2 contract freeze](p0-2-contract-audit-and-freeze.md) binds this
+calibration target to `exercise_id: squat`, semantic `protocol_version: 1.0.0`,
+and annotation `schema_version: 2`. It does not declare legacy integer protocol
+fields compatible with `1.0.0`, and it does not authorize bulk collection.
+
+Runtime coaching cues are a separate contract. They are low-latency heuristic
+messages based on online signals and do not define ML positives or negatives.
+For example, `chest_up` fires from a live torso-angle rule, whereas
+`excessive_torso_lean` has its own annotation angle, duration, and phase rule.
+Never generate annotations from cue events or change either threshold merely to
+make the numbers equal. Any future connection between model outputs and coaching
+must be an explicit, versioned mapping evaluated on held-out data.
+
 ## Task definitions
 
 | Task | Positive/label definition | Uncertainty | Required abstention behavior |
@@ -111,7 +134,9 @@ set.
 ```powershell
 uv sync --all-groups --extra ml
 uv run fitness-coach-dataset validate dataset/examples/manifest.json --allow-missing-videos
-uv run fitness-coach-dataset agreement dataset/examples/annotations/*.json
+uv run fitness-coach-dataset agreement `
+  dataset/examples/annotations/trial001-rater-a.json `
+  dataset/examples/annotations/trial001-rater-b.json
 uv run fitness-coach-dataset schema --output-directory dataset/schemas
 uv run fitness-coach-ml schema --output-directory benchmarks/phase5/schemas
 uv run fitness-coach-ml build-features benchmarks/phase5/feature-dataset.example.json --output artifacts/ml/features.npz

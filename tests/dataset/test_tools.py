@@ -141,9 +141,13 @@ def test_cli_validate_schema_split_and_agreement(
     assert main(["validate", str(MANIFEST), "--allow-missing-videos"]) == 0
     assert '"valid": true' in capsys.readouterr().out
     assert main(["schema", "--output-directory", str(schemas)]) == 0
-    assert (schemas / "dataset-manifest.schema.json").is_file()
-    assert (schemas / "trial-annotation.schema.json").is_file()
-    assert (schemas / "split-manifest.schema.json").is_file()
+    tracked_schemas = ROOT / "dataset" / "schemas"
+    for name in (
+        "dataset-manifest.schema.json",
+        "trial-annotation.schema.json",
+        "split-manifest.schema.json",
+    ):
+        assert (schemas / name).read_bytes() == (tracked_schemas / name).read_bytes()
     assert main(["split", str(MANIFEST), "--output", str(split)]) == 0
     assert len(json.loads(split.read_text(encoding="utf-8"))["assignments"]) == 4
     with pytest.raises(FileExistsError, match="already exists"):

@@ -8,6 +8,16 @@ Input evidence: [phase-0-evidence-baseline.md](phase-0-evidence-baseline.md)
 This record handles only findings identified by P0.1. It does not choose new
 exercise contracts, change movement behavior, collect data, or begin P0.2.
 
+## Post-publication verification
+
+The remediation was published as commit
+`eaada90d0400bb1c992c2f7405bb92088f4e871e` on 2026-08-22. GitHub Actions run
+`32561563800` completed successfully for Python 3.11 and 3.12 on both Ubuntu and
+Windows, including lock verification, Ruff, formatting, mypy, backend tests, and
+frontend tests. The independent Ubuntu wheel build/install smoke job also
+passed. This resolves the hosted-rerun item recorded below; statements that the
+rerun was still pending describe the pre-publication state of this remediation.
+
 ## Complete classification and disposition
 
 | ID | Finding | Category | Fix Now? | Reason | Risk | Validation |

@@ -9,6 +9,12 @@ The broader manifest can describe future exercises, but the Phase 5 feature buil
 rejects non-squat sources. Do not collect the larger pilot until the squat v2
 protocol thresholds and inter-rater instructions pass the calibration dry-run.
 
+For the current candidate contract, `src/fitness_coach/ml/squat_target.py` is the
+semantic source for task and form-error meanings, while
+`src/fitness_coach/dataset/schema.py` is the structural persistence source. The
+tracked JSON Schemas are generated artifacts. Runtime coaching-rule outputs are
+not annotation labels and must not be used as ground truth.
+
 ## Layout
 
 - `schemas/`: generated JSON Schemas for manifests and normalized annotations.
@@ -23,7 +29,9 @@ Validate the example, create subject-disjoint splits, and measure agreement:
 ```powershell
 uv run fitness-coach-dataset validate dataset/examples/manifest.json --allow-missing-videos
 uv run fitness-coach-dataset split dataset/examples/manifest.json --output split.json
-uv run fitness-coach-dataset agreement dataset/examples/annotations/*.json
+uv run fitness-coach-dataset agreement `
+  dataset/examples/annotations/trial001-rater-a.json `
+  dataset/examples/annotations/trial001-rater-b.json
 uv run fitness-coach-dataset schema --output-directory dataset/schemas
 ```
 

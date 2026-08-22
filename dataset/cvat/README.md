@@ -13,6 +13,9 @@ Approve the deployment under the privacy policy before uploading real video.
 Create one CVAT project per protocol/label version. The active first-model
 vocabulary is the squat-only `labels-squat-v2.json`. `labels-v1.json` is retained
 only as a historical multi-exercise draft and must not be used for new collection.
+The candidate label meanings are controlled by
+`src/fitness_coach/ml/squat_target.py` and rendered for raters in
+`docs/phase-5-first-ml-models.md`; do not infer labels from runtime coaching cues.
 Reproduce the active vocabulary as track labels and attributes. Lock vocabulary
 changes after the first pilot task; a semantic change requires a new label and
 dataset version rather than editing historical annotations.

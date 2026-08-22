@@ -363,5 +363,6 @@ def test_cli_evaluate_publish_and_schema(
     assert main(["evaluate", str(manifest), "--publish"]) == 2
     assert '"publishable": false' in capsys.readouterr().out
     assert main(["schema", "--output-directory", str(schemas)]) == 0
-    assert (schemas / "pose-benchmark-manifest.schema.json").is_file()
-    assert (schemas / "pose-trace.schema.json").is_file()
+    tracked_schemas = Path(__file__).parents[2] / "benchmarks" / "phase4" / "schemas"
+    for name in ("pose-benchmark-manifest.schema.json", "pose-trace.schema.json"):
+        assert (schemas / name).read_bytes() == (tracked_schemas / name).read_bytes()

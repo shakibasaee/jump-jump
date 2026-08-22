@@ -20,6 +20,7 @@ from fitness_coach.dataset.schema import (
     TrialAnnotation,
     TrialValidity,
 )
+from fitness_coach.dataset.tools import canonical_sha256
 from fitness_coach.evaluation.pose_schema import PoseTrace
 from fitness_coach.ml.features import JOINTS, extract_sequence_features
 from fitness_coach.ml.squat_target import (
@@ -138,6 +139,15 @@ def build_window_dataset(
 
     if window_frames < 4 or stride_frames < 1:
         raise ValueError("window_frames must be >= 4 and stride_frames must be >= 1")
+    if splits.dataset_name != dataset.dataset_name:
+        raise ValueError("split manifest dataset name does not match dataset manifest")
+    if splits.dataset_version != dataset.dataset_version:
+        raise ValueError(
+            "split manifest dataset version does not match dataset manifest"
+        )
+    manifest_hash = canonical_sha256(dataset.model_dump(mode="json", exclude_none=True))
+    if splits.source_manifest_sha256 != manifest_hash:
+        raise ValueError("split manifest source hash does not match dataset manifest")
     trial_map = {trial.trial_id: trial for trial in dataset.trials}
     session_participant = {
         session.session_id: session.participant_id for session in dataset.sessions
